@@ -34,7 +34,7 @@ Imports:
     cli,
     cluster,
     dplyr,
-    ecodive (>= 2.4.0),
+    ecodive (>= 2.3.1),
     emmeans,
     ggnewscale,
     ggplot2 (>= 3.5.0),
@@ -75,6 +75,4 @@ Suggests:
     testthat,
     TreeSummarizedExperiment,
     uwot
-Remotes:
-    cmmr/ecodive
 Config/roxygen2/version: 8.1.1
