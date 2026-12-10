@@ -148,11 +148,6 @@
   inverse of `keep` that keeps samples without a value. Scripts and programs
   can build the conditions from user choices; `subset()` remains for 
   expressions written by hand.
-* New `biom_rollup(biom, rank, unc)`: sums the counts to a taxonomic rank 
-  and returns an rbiom object with the same samples and metadata, whose 
-  OTUs are the rank's taxa (as in `taxa_matrix()`, with unclassified OTUs 
-  handled by `unc`) and whose taxonomy has the ranks down to `rank`. The 
-  tree and sequences, which describe the OTUs, are removed.
 * `rarefy()` sub-samples with `mieco::rarefy()` instead of 
   `ecodive::rarefy()`. The counts are the same for the same `depth` and 
   `seed`. Its `depth` defaults to `"auto"`, as in mieco; `NULL` still means 
@@ -160,9 +155,10 @@
   for more observations than any sample has is an error that says so.
 * The rarefied counts keep the record that `mieco::rarefy()` attaches to its
   result (`attr(biom$counts, ".mieco")`), for mieco's history and methods 
-  text. Edits that leave the counts as they are keep it, `biom_rollup()` 
-  adds the step that `mieco::count_rollup()` would, and any other change to
-  the counts (a subset of samples or OTUs, as in mieco, or assigning to 
+  text, so mieco's results from the rarefied object (`mieco::bray(biom)`, 
+  `mieco::count_rollup(biom, "Genus")`, ...) describe the rarefying. Edits 
+  that leave the counts as they are keep it; any other change to the 
+  counts (a subset of samples or OTUs, as in mieco, or assigning to 
   `biom$counts`) removes it.
 * When samples leave an rbiom object (`rarefy()`, `subset()`, 
   `keep_samples()`, `[`, `slice()`, `na.omit()`, or an assignment to 

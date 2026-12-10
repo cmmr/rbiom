@@ -101,7 +101,6 @@
 #' | [keep_samples()]                 | Keep or drop samples by conditions given as data. |
 #' | [slice()]                        | Subset to a specific number of samples.          |
 #' | [mutate()]                       | Create, modify, and delete metadata fields.      |
-#' | [biom_rollup()]                  | Sum the OTU counts to a taxonomic rank.          |
 #' | [rarefy()]                       | Sub-sample OTU counts to an even sampling depth. |
 #'
 #' Whenever samples are removed (by any of these functions, or by assigning

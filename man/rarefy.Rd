@@ -89,11 +89,12 @@ take an rbiom object wherever they take \code{counts}.
 The counts keep mieco's record of the step, \code{attr(biom$counts, ".mieco")},
 the same record that \code{mieco::rarefy()} attaches to the table it returns,
 so that mieco's history and methods text can say how the counts were
-rarefied. Edits that leave the counts as they are (such as \code{\link[=mutate]{mutate()}})
-keep it, and \code{\link[=biom_rollup]{biom_rollup()}} adds its own step. Any other change to the
-counts removes it, including a subset of the samples or OTUs, as mieco
-keeps no record on a subset of a table: so rarefy last, after
-\code{\link[=keep_samples]{keep_samples()}} and \code{\link[=biom_rollup]{biom_rollup()}}.
+rarefied, and mieco's later steps (such as \code{mieco::count_rollup()})
+continue it. Edits that leave the counts as they are (such as
+\code{\link[=mutate]{mutate()}}) keep it. Any other change to the counts removes it,
+including a subset of the samples or OTUs, as mieco keeps no record on
+a subset of a table: so select samples with \code{\link[=keep_samples]{keep_samples()}} before
+rarefying.
 }
 
 \section{Masking}{
@@ -129,7 +130,6 @@ Other transformations:
 \code{\link[=biom_inflate]{biom_inflate()}},
 \code{\link[=biom_relativize]{biom_relativize()}},
 \code{\link[=biom_rescale]{biom_rescale()}},
-\code{\link[=biom_rollup]{biom_rollup()}},
 \code{\link[=keep_samples]{keep_samples()}},
 \code{\link{modify_metadata}},
 \code{\link{slice_metadata}},

@@ -69,7 +69,6 @@ scaling them to a \verb{[0, 1]} range relative to the sample's peak.
 Other transformations:
 \code{\link[=biom_inflate]{biom_inflate()}},
 \code{\link[=biom_relativize]{biom_relativize()}},
-\code{\link[=biom_rollup]{biom_rollup()}},
 \code{\link[=keep_samples]{keep_samples()}},
 \code{\link{modify_metadata}},
 \code{\link[=rarefy]{rarefy()}},

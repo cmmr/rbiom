@@ -9,8 +9,6 @@
 #
 #   * rarefy() keeps the record that mieco::rarefy() made, as though the
 #     counts had been given to it with the samples in rows;
-#   * biom_rollup() adds the step that mieco::count_rollup(counts, rank)
-#     would add;
 #   * edits that leave the counts as they are (metadata, taxonomy, tree,
 #     names) keep the record;
 #   * any other new counts come without one, as a table changed outside
@@ -29,31 +27,6 @@ mieco_record_ok <- function (record) {
 
 
 #________________________________________________________
-# The record of counts made from counts with record `record` (or none) by
-# the mieco function `fn` with arguments `args`, as mieco's own
-# mieco_table() writes it.
-#________________________________________________________
-mieco_record_step <- function (record, fn, args = list(), title = NULL) {
-
-  record <- mieco_record_ok(record)
-
-  step <- list(fn = fn)
-  if (length(args) > 0) step$args <- args
-  step$omitted <- 'counts'
-
-  info <- list(
-    fn         = fn,
-    kind       = 'table',
-    title      = title,
-    norm       = record$norm,
-    history    = c(record$history, list(step)),
-    auto_title = title )
-
-  info[!vapply(info, is.null, logical(1))]
-}
-
-
-#________________________________________________________
 # Whether `new` holds the same counts as `old`: the same OTUs and samples,
 # in the same order, and the same values (dgCMatrix, zeros not stored).
 #________________________________________________________
@@ -67,13 +40,9 @@ same_counts <- function (new, old) {
 
 
 #________________________________________________________
-# The record of an rbiom object's counts: read, and set (by rbiom's own
-# functions only; the counts setter never takes one from its value).
+# Set the record of an rbiom object's counts (by rbiom's own functions
+# only; the counts setter never takes one from its value).
 #________________________________________________________
-mieco_record_get <- function (biom) {
-  mieco_record_ok(attr(biom$.__enclos_env__$private$.counts, '.mieco', exact = TRUE))
-}
-
 mieco_record_set <- function (biom, record) {
   priv <- biom$.__enclos_env__$private
   attr(priv$.counts, '.mieco') <- mieco_record_ok(record)

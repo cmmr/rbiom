@@ -94,7 +94,6 @@ All functions return an rbiom object.\tabular{ll}{
    \code{\link[=keep_samples]{keep_samples()}} \tab Keep or drop samples by conditions given as data. \cr
    \code{\link[=slice]{slice()}} \tab Subset to a specific number of samples. \cr
    \code{\link[=mutate]{mutate()}} \tab Create, modify, and delete metadata fields. \cr
-   \code{\link[=biom_rollup]{biom_rollup()}} \tab Sum the OTU counts to a taxonomic rank. \cr
    \code{\link[=rarefy]{rarefy()}} \tab Sub-sample OTU counts to an even sampling depth. \cr
 }
 

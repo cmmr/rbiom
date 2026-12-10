@@ -742,22 +742,6 @@ methods_prep_step <- function (h, ctx) {
 
     keep_samples = methods_keep_samples(h),
 
-    biom_rollup = {
-      rank <- A('rank')
-      if (is_scalar_character(rank) && !is.na(rank)) {
-        unc  <- A('unc', "singly")
-        rest <- switch(
-          EXPR    = if (is_scalar_character(unc)) unc else "",
-          singly  = sprintf("; OTUs without a %s name were kept as taxa of their own", rank),
-          grouped = sprintf("; OTUs without a %s name were summed by their lowest named rank", rank),
-          drop    = sprintf("; OTUs without a %s name were excluded", rank),
-          "" )
-        sprintf("OTU counts were summed by %s%s.", rank, rest)
-      } else {
-        "OTU counts were summed by taxonomic rank."
-      }
-    },
-
     na.omit = {
       fields <- A('fields')
       if (is.character(fields) && !identical(fields, ".all")) {

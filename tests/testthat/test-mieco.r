@@ -56,21 +56,29 @@ test_that("a prepared rbiom object goes straight to mieco", {
 })
 
 
-test_that("mieco::count_rollup() of an rbiom object matches biom_rollup()", {
+test_that("mieco::count_rollup() of a rarefied rbiom object continues its history", {
 
   biom <- prepared()
+  cr   <- mieco::count_rollup(biom, "Phylum")
 
-  cr <- mieco::count_rollup(biom, "Phylum")
-  br <- biom_rollup(biom, "Phylum", unc = "asis")
+  # The orientation is mieco's: compare by sample and phylum names.
+  mat <- as.matrix(cr)
+  if (!setequal(colnames(mat), biom$samples)) mat <- t(mat)
+  ref <- taxa_matrix(biom, "Phylum", unc = "asis")
+  expect_setequal(colnames(mat), biom$samples)
+  expect_setequal(rownames(mat), rownames(ref))
+  expect_equal(mat[rownames(ref), biom$samples], unclass(ref)[, biom$samples], ignore_attr = TRUE)
 
-  # Samples stay columns, as in rbiom.
-  expect_identical(colnames(cr), biom$samples)
-  expect_setequal(rownames(cr), br$otus)
-  expect_equal(as.matrix(cr)[br$otus, br$samples], as.matrix(br$counts), ignore_attr = TRUE)
-
-  # And biom_rollup()'s object is itself a table that mieco takes.
-  g <- biom_rollup(biom, "Genus")
-  expect_identical(attr(mieco::bray(g), 'Labels'), g$samples)
+  # The rarefying, then the summing.
+  rec <- attr(cr, '.mieco')
+  expect_identical(vapply(rec$history, `[[`, "", "fn"), c("rarefy", "count_rollup"))
+  expect_identical(rec$history[[1]], attr(biom$counts, '.mieco')$history[[1]])
+  expect_identical(rec$history[[2]]$args, list(feature_groups = "Phylum"))
+  expect_identical(rec$norm, "rarefy")
+  expect_match(
+    object = mieco::methods_text(cr)[["text"]],
+    regexp = "Counts were rarefied to an even sampling depth (rarefy(depth = 1000)). The counts of the features in each group were summed (count_rollup(feature_groups = 'Phylum')).",
+    fixed  = TRUE )
 })
 
 
@@ -137,31 +145,6 @@ test_that("the record survives edits that leave the counts alone, and goes when 
 })
 
 
-test_that("biom_rollup() adds mieco::count_rollup()'s step to the record", {
-
-  # As the first step: what mieco::count_rollup(biom, "Phylum") records.
-  g <- biom_rollup(hmp50, "Phylum")
-  expect_identical(
-    attr(g$counts, '.mieco')$history,
-    attr(mieco::count_rollup(hmp50, "Phylum"), '.mieco')$history )
-
-  # After rarefying: rarefy's record, then the step; still rarefied counts.
-  r   <- rarefy(hmp50, depth = 1000, seed = 3)
-  rec <- attr(biom_rollup(r, "Phylum")$counts, '.mieco')
-  expect_identical(rec$fn, "count_rollup")
-  expect_identical(rec$norm, "rarefy")
-  expect_identical(rec$history[[1]], attr(r$counts, '.mieco')$history[[1]])
-  expect_identical(rec$history[[2]], list(fn = "count_rollup", args = list(feature_groups = "Phylum"), omitted = "counts"))
-
-  # Rarefying the summed counts continues the history.
-  rec <- attr(rarefy(g, depth = 1000)$counts, '.mieco')
-  expect_identical(vapply(rec$history, `[[`, "", "fn"), c("count_rollup", "rarefy"))
-
-  txt <- mieco::methods_text(mieco::bray(rarefy(g, depth = 1000)$counts, margin = 2L))[["text"]]
-  expect_match(txt, "The counts of the features in each group were summed (count_rollup(feature_groups = 'Phylum')). Counts were rarefied", fixed = TRUE)
-})
-
-
 test_that("mieco's results from a rarefied rbiom object say what the matrix route says", {
 
   # mieco takes an rbiom object's history from attr(biom$counts, ".mieco"),
@@ -188,10 +171,6 @@ test_that("mieco's results from a rarefied rbiom object say what the matrix rout
   again_m <- mieco::rarefy(m, depth = 500, warn = FALSE)
   expect_identical(attr(mieco::rarefy(r, depth = 500, warn = FALSE), '.mieco'), attr(again_m, '.mieco'))
   expect_identical(attr(rarefy(r, depth = 500)$counts, '.mieco'), attr(again_m, '.mieco'))
-
-  # Summed to a rank, then rarefied: both steps are described.
-  g <- rarefy(biom_rollup(hmp50, "Phylum"), depth = 1000)
-  expect_match(mt(mieco::bray(g)), "The counts of the features in each group were summed (count_rollup(feature_groups = 'Phylum')). Counts were rarefied", fixed = TRUE)
 
   # Without a record (a subset of the rarefied counts), only the step itself.
   s <- keep_samples(r, keep = list(Sex = "Female"))
