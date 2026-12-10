@@ -160,9 +160,10 @@
   for more observations than any sample has is an error that says so.
 * The rarefied counts keep the record that `mieco::rarefy()` attaches to its
   result (`attr(biom$counts, ".mieco")`), for mieco's history and methods 
-  text. Subsets of the counts keep it, `biom_rollup()` adds the step that 
-  `mieco::count_rollup()` would, and any other change to the counts 
-  (including assigning to `biom$counts`) removes it.
+  text. Edits that leave the counts as they are keep it, `biom_rollup()` 
+  adds the step that `mieco::count_rollup()` would, and any other change to
+  the counts (a subset of samples or OTUs, as in mieco, or assigning to 
+  `biom$counts`) removes it.
 * When samples leave an rbiom object (`rarefy()`, `subset()`, 
   `keep_samples()`, `[`, `slice()`, `na.omit()`, or an assignment to 
   `$counts` or `$metadata`), they leave the counts and the metadata alike 

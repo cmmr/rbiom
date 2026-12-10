@@ -372,8 +372,8 @@ rb__sync <- function (self, private, sids, otus) {
       private$.sequences <- private$.sequences[otus]
   
   
-  # Subsetting drops attributes: a subset keeps mieco's record.
-  attr(mtx, '.mieco') <- record
+  # mieco's record stays with counts that weren't subset here.
+  attr(mtx, '.mieco') <- if (identical(dim(mtx), dim(private$.counts))) record
 
   private$.hash     <- NULL
   private$.counts   <- mtx
@@ -734,18 +734,18 @@ rb_counts <- function (self, private, value) {
         'x' = "Can't subset to zero OTUs." ))
     
     mtx <- mtx[otus, sids, drop = FALSE]
-
   }
 
   #________________________________________________________
   # mieco's record of how the counts were made (see mieco_record.r).
-  # The same counts for fewer samples or OTUs (a subset) keep it. Any
-  # other new counts come without one, even if `value` carries one: only
-  # rbiom's own functions set it (mieco_record_set()), so that mieco is
-  # never told something false about counts changed outside it.
+  # Counts identical to the current ones keep it. Any other new counts,
+  # a subset included (as mieco treats a subset of a table), come without
+  # one, even if `value` carries one: only rbiom's own functions set it
+  # (mieco_record_set()), so that mieco is never told something false
+  # about counts changed outside it.
   #________________________________________________________
   record <- NULL
-  if (!is.null(private$.counts) && is_sub_counts(mtx, private$.counts))
+  if (!is.null(private$.counts) && same_counts(mtx, private$.counts))
     record <- attr(private$.counts, '.mieco', exact = TRUE)
   attr(mtx, '.mieco') <- record
 

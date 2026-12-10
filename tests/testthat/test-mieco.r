@@ -25,7 +25,7 @@ test_that("a prepared rbiom object goes straight to mieco", {
   # Alpha diversity: one value per sample, named by sample.
   sh <- mieco::shannon(biom)
   expect_identical(names(sh), biom$samples)
-  expect_equal(unname(sh), unname(mieco::shannon(mtx)))
+  expect_equal(unname(sh), unname(mieco::shannon(mtx)), ignore_attr = TRUE)
 
   # The tree comes from the object, pruned to the OTUs left.
   fa <- mieco::faith(biom)
@@ -47,6 +47,12 @@ test_that("a prepared rbiom object goes straight to mieco", {
 
   pm <- mieco::permanova(dm, groups = md$`Body Site`, permutations = 99)
   expect_s3_class(pm, 'mieco')
+
+  # The metadata by field name, from the object or its table.
+  p1 <- mieco::permanova(dm, groups = "Body Site", data = biom,        permutations = 99)
+  p2 <- mieco::permanova(dm, groups = "Body Site", data = biom$metadata, permutations = 99)
+  expect_equal(as.data.frame(p1), as.data.frame(pm), ignore_attr = TRUE)
+  expect_equal(as.data.frame(p2), as.data.frame(pm), ignore_attr = TRUE)
 })
 
 
@@ -94,18 +100,23 @@ test_that("rarefy() keeps mieco's record of the step, as mieco::rarefy() makes i
 })
 
 
-test_that("the record survives subsetting and metadata edits, and goes when the counts change", {
+test_that("the record survives edits that leave the counts alone, and goes when they change", {
 
   r   <- rarefy(hmp50, depth = 1000, seed = 3)
   rec <- attr(r$counts, '.mieco')
 
-  # The same counts for fewer samples or OTUs.
-  expect_identical(attr(keep_samples(r, keep = list(Sex = "Female"))$counts, '.mieco'), rec)
-  expect_identical(attr(subset(r, Age > 25)$counts, '.mieco'), rec)
-  expect_identical(attr(r[1:10]$counts, '.mieco'), rec)
-  expect_identical(attr(r[r$otus[1:100], ]$counts, '.mieco'), rec)
+  # Edits that leave the counts as they are.
   expect_identical(attr(mutate(r, Old = Age > 30)$counts, '.mieco'), rec)
+  expect_identical(attr(rename(r, Years = "Age")$counts, '.mieco'), rec)
   expect_identical(attr(r$clone()$counts, '.mieco'), rec)
+  expect_identical(attr(r[r$samples]$counts, '.mieco'), rec)
+  expect_identical(attr(biom_inflate(r)$counts, '.mieco'), rec)
+
+  # A subset of the samples or OTUs, as mieco treats a subset of a table.
+  expect_null(attr(keep_samples(r, keep = list(Sex = "Female"))$counts, '.mieco'))
+  expect_null(attr(subset(r, Age > 25)$counts, '.mieco'))
+  expect_null(attr(r[1:10]$counts, '.mieco'))
+  expect_null(attr(r[r$otus[1:100], ]$counts, '.mieco'))
 
   # Counts changed outside mieco carry no record, so mieco is never told
   # they are rarefied counts.
@@ -151,15 +162,38 @@ test_that("biom_rollup() adds mieco::count_rollup()'s step to the record", {
 })
 
 
-test_that("mieco reads the record from an rbiom object given as `counts`", {
+test_that("mieco's results from a rarefied rbiom object say what the matrix route says", {
 
-  # Needs mieco to take an rbiom object's history from
-  # attr(biom$counts, ".mieco"), as it takes a table's from attr(x, ".mieco").
+  # mieco takes an rbiom object's history from attr(biom$counts, ".mieco"),
+  # as it takes a table's from attr(x, ".mieco").
   mtx <- t(as.matrix(hmp50$counts))
-  r   <- rarefy(hmp50, depth = 1000, seed = 3)
-  via <- mieco::methods_text(mieco::bray(r))[["text"]]
-  skip_if_not(grepl("rarefied", via, fixed = TRUE), "this mieco doesn't read the history of an rbiom object's counts yet")
+  mt  <- function (x) mieco::methods_text(x)[["text"]]
+  hx  <- function (x) attr(x, '.mieco')$history
 
-  m <- mieco::rarefy(mtx, depth = 1000, seed = 3, warn = FALSE)
-  expect_identical(via, mieco::methods_text(mieco::bray(m))[["text"]])
+  for (seed in c(0, 3)) {
+
+    r <- rarefy(hmp50, depth = 1000, seed = seed)
+    m <- mieco::rarefy(mtx, depth = 1000, seed = seed, warn = FALSE)
+
+    expect_identical(mt(mieco::bray(r)),               mt(mieco::bray(m)))
+    expect_identical(mt(mieco::pcoa(mieco::bray(r))),  mt(mieco::pcoa(mieco::bray(m))))
+    expect_identical(mt(mieco::shannon(r)),            mt(mieco::shannon(m)))
+    expect_identical(hx(mieco::bray(r)),               hx(mieco::bray(m)))
+    expect_identical(hx(mieco::pcoa(mieco::bray(r))),  hx(mieco::pcoa(mieco::bray(m))))
+  }
+
+  expect_match(mt(mieco::bray(r)), "Counts were rarefied to an even sampling depth (rarefy(depth = 1000, seed = 3))", fixed = TRUE)
+
+  # Rarefying again: mieco and rbiom treat it alike, and continue the history.
+  again_m <- mieco::rarefy(m, depth = 500, warn = FALSE)
+  expect_identical(attr(mieco::rarefy(r, depth = 500, warn = FALSE), '.mieco'), attr(again_m, '.mieco'))
+  expect_identical(attr(rarefy(r, depth = 500)$counts, '.mieco'), attr(again_m, '.mieco'))
+
+  # Summed to a rank, then rarefied: both steps are described.
+  g <- rarefy(biom_rollup(hmp50, "Phylum"), depth = 1000)
+  expect_match(mt(mieco::bray(g)), "The counts of the features in each group were summed (count_rollup(feature_groups = 'Phylum')). Counts were rarefied", fixed = TRUE)
+
+  # Without a record (a subset of the rarefied counts), only the step itself.
+  s <- keep_samples(r, keep = list(Sex = "Female"))
+  expect_identical(vapply(hx(mieco::bray(s)), `[[`, "", "fn"), "bray")
 })

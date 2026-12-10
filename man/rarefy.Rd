@@ -89,9 +89,11 @@ take an rbiom object wherever they take \code{counts}.
 The counts keep mieco's record of the step, \code{attr(biom$counts, ".mieco")},
 the same record that \code{mieco::rarefy()} attaches to the table it returns,
 so that mieco's history and methods text can say how the counts were
-rarefied. Subsets of the counts (fewer samples or OTUs, as from
-\code{\link[=keep_samples]{keep_samples()}} or \code{\link[=subset]{subset()}}) keep it; \code{\link[=biom_rollup]{biom_rollup()}} adds its own
-step; any other change to the counts removes it.
+rarefied. Edits that leave the counts as they are (such as \code{\link[=mutate]{mutate()}})
+keep it, and \code{\link[=biom_rollup]{biom_rollup()}} adds its own step. Any other change to the
+counts removes it, including a subset of the samples or OTUs, as mieco
+keeps no record on a subset of a table: so rarefy last, after
+\code{\link[=keep_samples]{keep_samples()}} and \code{\link[=biom_rollup]{biom_rollup()}}.
 }
 
 \section{Masking}{

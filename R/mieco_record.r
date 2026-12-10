@@ -11,10 +11,12 @@
 #     counts had been given to it with the samples in rows;
 #   * biom_rollup() adds the step that mieco::count_rollup(counts, rank)
 #     would add;
-#   * a subset of the counts (fewer samples or OTUs, the same values) keeps
-#     the record;
-#   * any other new counts (relativized, rescaled, inflated, or assigned)
-#     come without one, as a table changed outside mieco does.
+#   * edits that leave the counts as they are (metadata, taxonomy, tree,
+#     names) keep the record;
+#   * any other new counts come without one, as a table changed outside
+#     mieco does: a subset of the samples or OTUs (mieco keeps no record
+#     on a subset of a table either), or relativized, rescaled, or
+#     assigned counts.
 #________________________________________________________
 
 
@@ -52,19 +54,15 @@ mieco_record_step <- function (record, fn, args = list(), title = NULL) {
 
 
 #________________________________________________________
-# Whether `new` holds the same counts as `old` for a subset of its OTUs
-# and samples (dgCMatrix, zeros not stored).
+# Whether `new` holds the same counts as `old`: the same OTUs and samples,
+# in the same order, and the same values (dgCMatrix, zeros not stored).
 #________________________________________________________
-is_sub_counts <- function (new, old) {
+same_counts <- function (new, old) {
 
   if (is.null(old) || !inherits(new, 'dgCMatrix') || !inherits(old, 'dgCMatrix')) return (FALSE)
 
-  rn <- rownames(new)
-  cn <- colnames(new)
-  if (!all(rn %in% rownames(old)) || !all(cn %in% colnames(old))) return (FALSE)
-
-  sub <- Matrix::drop0(old[rn, cn, drop = FALSE])
-  identical(sub@p, new@p) && identical(sub@i, new@i) && identical(sub@x, new@x)
+  identical(new@Dimnames, old@Dimnames) &&
+    identical(new@p, old@p) && identical(new@i, old@i) && identical(new@x, old@x)
 }
 
 

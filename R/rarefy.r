@@ -61,9 +61,11 @@
 #' The counts keep mieco's record of the step, `attr(biom$counts, ".mieco")`,
 #' the same record that `mieco::rarefy()` attaches to the table it returns,
 #' so that mieco's history and methods text can say how the counts were
-#' rarefied. Subsets of the counts (fewer samples or OTUs, as from
-#' [keep_samples()] or [subset()]) keep it; [biom_rollup()] adds its own
-#' step; any other change to the counts removes it.
+#' rarefied. Edits that leave the counts as they are (such as [mutate()])
+#' keep it, and [biom_rollup()] adds its own step. Any other change to the
+#' counts removes it, including a subset of the samples or OTUs, as mieco
+#' keeps no record on a subset of a table: so rarefy last, after
+#' [keep_samples()] and [biom_rollup()].
 #'
 #' @section Masking:
 #' The mieco package also exports a `rarefy()`, which takes a matrix with the
