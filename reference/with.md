@@ -52,7 +52,8 @@ Other transformations:
 [`modify_metadata`](https://cmmr.github.io/rbiom/reference/modify_metadata.md),
 [`rarefy()`](https://cmmr.github.io/rbiom/reference/rarefy.md),
 [`slice_metadata`](https://cmmr.github.io/rbiom/reference/slice_metadata.md),
-[`subset`](https://cmmr.github.io/rbiom/reference/subset.md)
+[`subset`](https://cmmr.github.io/rbiom/reference/subset.md),
+[`subset_samples()`](https://cmmr.github.io/rbiom/reference/subset_samples.md)
 
 ## Examples
 

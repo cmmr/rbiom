@@ -126,7 +126,12 @@ validation checks and inter-component synchronization.</p><table class="table ta
 
 
 
-<p>All functions return an rbiom object.</p><table class="table table"><tr><td><strong>Function</strong></td><td><strong>Transformation</strong></td></tr><tr><td><code>&lt;rbiom&gt;$clone()</code></td><td>Safely duplicate an rbiom object.</td></tr><tr><td><code><a href="subset.html">&lt;rbiom&gt;[</a></code></td><td>Subset to a specific set of sample names.</td></tr><tr><td><code><a href="subset.html">subset()</a></code></td><td>Subset samples according to metadata properties.</td></tr><tr><td><code><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice()</a></code></td><td>Subset to a specific number of samples.</td></tr><tr><td><code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate()</a></code></td><td>Create, modify, and delete metadata fields.</td></tr><tr><td><code><a href="rarefy.html">rarefy()</a></code></td><td>Sub-sample OTU counts to an even sampling depth.</td></tr></table></div>
+<p>All functions return an rbiom object.</p><table class="table table"><tr><td><strong>Function</strong></td><td><strong>Transformation</strong></td></tr><tr><td><code>&lt;rbiom&gt;$clone()</code></td><td>Safely duplicate an rbiom object.</td></tr><tr><td><code><a href="subset.html">&lt;rbiom&gt;[</a></code></td><td>Subset to a specific set of sample names.</td></tr><tr><td><code><a href="subset.html">subset()</a></code></td><td>Subset samples according to metadata properties.</td></tr><tr><td><code><a href="subset_samples.html">subset_samples()</a></code></td><td>Subset samples by expressions and conditions.</td></tr><tr><td><code><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice()</a></code></td><td>Subset to a specific number of samples.</td></tr><tr><td><code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate()</a></code></td><td>Create, modify, and delete metadata fields.</td></tr><tr><td><code><a href="rarefy.html">rarefy()</a></code></td><td>Sub-sample OTU counts to an even sampling depth.</td></tr></table><p>Whenever samples are removed (by any of these functions, or by assigning
+to <code>$counts</code> or <code>$metadata</code>), they leave the counts and the metadata
+alike, factor fields lose the levels that no sample has any more, and
+OTUs that no remaining sample has are removed with their taxonomy,
+sequences, and tree tips.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

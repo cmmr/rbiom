@@ -257,6 +257,8 @@ subsets of the data (split-apply-combine).
   [`subset_taxa()`](https://cmmr.github.io/rbiom/reference/subset.md) :
   Subset an rbiom object by sample names, OTU names, metadata, or
   taxonomy.
+- [`subset_samples()`](https://cmmr.github.io/rbiom/reference/subset_samples.md)
+  : Subset samples by their metadata.
 - [`slice(`*`<rbiom>`*`)`](https://cmmr.github.io/rbiom/reference/slice_metadata.md)
   [`slice_head(`*`<rbiom>`*`)`](https://cmmr.github.io/rbiom/reference/slice_metadata.md)
   [`slice_tail(`*`<rbiom>`*`)`](https://cmmr.github.io/rbiom/reference/slice_metadata.md)

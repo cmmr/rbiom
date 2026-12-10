@@ -79,6 +79,8 @@ retaining total observations.</p>
     <h2 id="heuristic">Heuristic<a class="anchor" aria-label="anchor" href="#heuristic"></a></h2>
 
 
+<p>This is the heuristic of <code><a href="https://cmmr.github.io/mieco/reference/rarefy.html" class="external-link">mieco::rarefy()</a></code>'s <code>depth = "auto"</code>, so rbiom
+and mieco choose the same depth for the same samples.</p>
 <p>This function selects a depth by analyzing the trade-off between dropping
 samples (to increase depth) and lowering depth (to keep samples).</p><ol><li><p><strong>Calculate Yields:</strong> For every distinct sample depth in the dataset,
 calculate the total number of observations that would remain if the
@@ -95,7 +97,7 @@ doing so doesn't discard more than 90% of the dataset's total information.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="rarefy.html">rarefy()</a></code> which uses this heuristic when <code>depth = NULL</code>.</p></div>
+    <div class="dont-index"><p><code><a href="rarefy.html">rarefy()</a></code> which uses this heuristic when <code>depth = "auto"</code>.</p></div>
     </div>
 
     <div class="section level2">

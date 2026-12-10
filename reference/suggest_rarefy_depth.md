@@ -24,6 +24,11 @@ A single integer representing the suggested rarefaction depth.
 
 ## Heuristic
 
+This is the heuristic of
+[`mieco::rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.html)'s
+`depth = "auto"`, so rbiom and mieco choose the same depth for the same
+samples.
+
 This function selects a depth by analyzing the trade-off between
 dropping samples (to increase depth) and lowering depth (to keep
 samples).
@@ -47,7 +52,7 @@ information.
 ## See also
 
 [`rarefy()`](https://cmmr.github.io/rbiom/reference/rarefy.md) which
-uses this heuristic when `depth = NULL`.
+uses this heuristic when `depth = "auto"`.
 
 ## Examples
 

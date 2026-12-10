@@ -95,9 +95,16 @@ All functions return an rbiom object.
 | `<rbiom>$clone()` | Safely duplicate an rbiom object. |
 | [`<rbiom>[`](https://cmmr.github.io/rbiom/reference/subset.md) | Subset to a specific set of sample names. |
 | [`subset()`](https://cmmr.github.io/rbiom/reference/subset.md) | Subset samples according to metadata properties. |
+| [`subset_samples()`](https://cmmr.github.io/rbiom/reference/subset_samples.md) | Subset samples by expressions and conditions. |
 | [`slice()`](https://dplyr.tidyverse.org/reference/slice.html) | Subset to a specific number of samples. |
 | [`mutate()`](https://dplyr.tidyverse.org/reference/mutate.html) | Create, modify, and delete metadata fields. |
 | [`rarefy()`](https://cmmr.github.io/rbiom/reference/rarefy.md) | Sub-sample OTU counts to an even sampling depth. |
+
+Whenever samples are removed (by any of these functions, or by assigning
+to `$counts` or `$metadata`), they leave the counts and the metadata
+alike, factor fields lose the levels that no sample has any more, and
+OTUs that no remaining sample has are removed with their taxonomy,
+sequences, and tree tips.
 
 ## Examples
 

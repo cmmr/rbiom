@@ -16,7 +16,7 @@ The transformation is recorded in the object's history (`biom$code`).
 ``` r
 rarefy(
   biom,
-  depth = NULL,
+  depth = "auto",
   seed = 0L,
   inflate = FALSE,
   clone = TRUE,
@@ -35,15 +35,15 @@ rarefy(
 
 - depth:
 
-  The number of observations to keep per sample. Must be an integer
-  greater than 0.
+  The number of observations to keep per sample: an integer greater than
+  0, or `"auto"`.
 
-  - If `NULL` (the default), a depth is automatically selected that
-    retains at least 10% of the dataset's total abundance while
-    maximizing the number of samples kept. See
+  - `"auto"` (the default) selects the smallest depth that retains at
+    least 10% of the dataset's total abundance, which keeps as many
+    samples as possible. See
     [`suggest_rarefy_depth()`](https://cmmr.github.io/rbiom/reference/suggest_rarefy_depth.md)
     for the specific heuristic used. The selected depth is recorded in
-    `biom$code`.
+    `biom$code`. `NULL` is the same as `"auto"`.
 
   - Samples with total counts less than `depth` will be dropped from the
     result.
@@ -98,6 +98,44 @@ object](https://cmmr.github.io/rbiom/reference/rbiom_objects.md).
 Normalizes the library sizes of a dataset by randomly sub-sampling
 observations from each sample to a specific depth.
 
+## Engine
+
+The sub-sampling is done by
+[`mieco::rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.html),
+with the samples as the columns of `biom$counts`: the same `depth` and
+`seed` give the same counts as
+`mieco::rarefy(t(as.matrix(biom)), depth, seed)`. Its result goes back
+into `biom`, so the samples left out by rarefying leave every part of
+the object, as for
+[`subset()`](https://cmmr.github.io/rbiom/reference/subset.md): the
+counts, the rows of `$metadata` (whose factors lose the levels no sample
+has any more), and the OTUs that no sample has after rarefying, with
+their taxonomy, sequences, and tree tips. The rarefied object can be
+handed straight to mieco's functions, which take an rbiom object
+wherever they take `counts`.
+
+The counts keep mieco's record of the step,
+`attr(biom$counts, ".mieco")`, the same record that
+[`mieco::rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.html)
+attaches to the table it returns, so that mieco's history and methods
+text can say how the counts were rarefied, and mieco's later steps (such
+as
+[`mieco::count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.html))
+continue it. Edits that leave the counts as they are (such as
+[`mutate()`](https://dplyr.tidyverse.org/reference/mutate.html)) keep
+it. Any other change to the counts removes it, including a subset of the
+samples or OTUs, as mieco keeps no record on a subset of a table: so
+select samples with
+[`subset_samples()`](https://cmmr.github.io/rbiom/reference/subset_samples.md)
+before rarefying.
+
+## Masking
+
+The mieco package also exports a `rarefy()`, which takes a matrix with
+the samples in rows and returns a matrix. Whichever of rbiom and mieco
+is attached last masks the other's `rarefy()`. Scripts that attach both
+should write `rbiom::rarefy(biom)` to rarefy an rbiom object.
+
 ## See also
 
 [`suggest_rarefy_depth()`](https://cmmr.github.io/rbiom/reference/suggest_rarefy_depth.md)
@@ -110,6 +148,7 @@ Other transformations:
 [`modify_metadata`](https://cmmr.github.io/rbiom/reference/modify_metadata.md),
 [`slice_metadata`](https://cmmr.github.io/rbiom/reference/slice_metadata.md),
 [`subset`](https://cmmr.github.io/rbiom/reference/subset.md),
+[`subset_samples()`](https://cmmr.github.io/rbiom/reference/subset_samples.md),
 [`with`](https://cmmr.github.io/rbiom/reference/with.md)
 
 ## Examples

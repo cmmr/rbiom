@@ -197,6 +197,47 @@
 
 ### Data handling
 
+- New `subset_samples(x, subset, ..., keep, drop)`: keeps the samples
+  for which every expression (`subset`, and each unnamed argument in
+  `...`) is `TRUE`, as in
+  [`subset()`](https://cmmr.github.io/rbiom/reference/subset.md), and
+  that meet every condition in `keep` and none in `drop`. The conditions
+  in `keep` and `drop` are data, not R expressions, so scripts and
+  programs can build them from user choices: a list named by metadata
+  field, each the values to match
+  (`list('Body Site' = c("Saliva", "Stool"))`, compared as text) or a
+  numeric range (`list(Age = list(min = 20, max = 40))`, ends included,
+  either optional). A missing value meets no condition, so `drop` is the
+  inverse of `keep` that keeps samples without a value. A named argument
+  in `...` (such as `Age = 5`) is an error.
+- [`rarefy()`](https://cmmr.github.io/rbiom/reference/rarefy.md)
+  sub-samples with
+  [`mieco::rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.html)
+  instead of
+  [`ecodive::rarefy()`](https://cmmr.github.io/ecodive/reference/rarefy.html).
+  The counts are the same for the same `depth` and `seed`. Its `depth`
+  defaults to `"auto"`, as in mieco; `NULL` still means the same, and
+  the depth chosen is still written into `biom$code`. Asking for more
+  observations than any sample has is an error that says so.
+- The rarefied counts keep the record that
+  [`mieco::rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.html)
+  attaches to its result (`attr(biom$counts, ".mieco")`), for mieco’s
+  history and methods text, so mieco’s results from the rarefied object
+  (`mieco::bray(biom)`, `mieco::count_rollup(biom, "Genus")`, …)
+  describe the rarefying. Edits that leave the counts as they are keep
+  it; any other change to the counts (a subset of samples or OTUs, as in
+  mieco, or assigning to `biom$counts`) removes it.
+- When samples leave an rbiom object
+  ([`rarefy()`](https://cmmr.github.io/rbiom/reference/rarefy.md),
+  [`subset()`](https://cmmr.github.io/rbiom/reference/subset.md),
+  [`subset_samples()`](https://cmmr.github.io/rbiom/reference/subset_samples.md),
+  `[`, [`slice()`](https://dplyr.tidyverse.org/reference/slice.html),
+  [`na.omit()`](https://rdrr.io/r/stats/na.fail.html), or an assignment
+  to `$counts` or `$metadata`), they leave the counts and the metadata
+  alike and factor fields lose the levels that no sample has any more,
+  as before; this is now documented and tested for each of them. An
+  rbiom object prepared this way can be given to mieco’s functions as
+  their `counts`.
 - [`subset()`](https://cmmr.github.io/rbiom/reference/subset.md) and
   [`subset_taxa()`](https://cmmr.github.io/rbiom/reference/subset.md)
   treat `NA` conditions as `FALSE`, like
@@ -545,6 +586,12 @@
   [`taxa_da()`](https://cmmr.github.io/rbiom/reference/taxa_da.md) with
   `strata`).
 - Requires ecodive (\>= 2.3.1).
+- Imports mieco, for rarefying (`Remotes: cmmr/mieco` until it is on
+  CRAN). mieco also exports
+  [`rarefy()`](https://cmmr.github.io/rbiom/reference/rarefy.md):
+  whichever package is attached last masks the other’s, so scripts that
+  attach both should call
+  [`rbiom::rarefy()`](https://cmmr.github.io/rbiom/reference/rarefy.md).
 
 ## rbiom 3.1.1
 
