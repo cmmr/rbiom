@@ -807,7 +807,7 @@ FN_SCHEMA <- list(
     returns = RETURNS$biom,
     params  = list(
       biom    = ARGS$biom,
-      depth   = arg('integer', min = 1, max_n = 1, null = "Chosen automatically, as by suggest_rarefy_depth()."),
+      depth   = arg('integer', forms = c('integer', 'choice'), choices = 'auto', min = 1, max_n = 1, null = "The same as \"auto\".", check = 'check_depth', note = "\"auto\": the smallest depth that keeps 10% of the observations, as suggest_rarefy_depth() chooses it."),
       seed    = ARGS$seed,
       inflate = arg('logical', max_n = 1),
       clone   = ARGS$clone,
@@ -1354,6 +1354,11 @@ SCHEMA_CHECKS <- list(
 
   check_stats_test = function (name, spec, env) {
     validate_stats_test(env = env)
+  },
+
+  # Checked on a copy: "auto" is kept as given, not turned into NULL.
+  check_depth = function (name, spec, env) {
+    validate_depth_auto(name, env = rlang::env(!!name := get(name, envir = env)))
   },
 
   check_tracks = function (name, spec, env) {

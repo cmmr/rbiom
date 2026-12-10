@@ -107,7 +107,7 @@ test_that("data preparation comes from the history", {
   txt <- m_text(rare50)
   expect_mentions(txt, sprintf("rarefied to %s reads per sample", formatC(rare50$depth, format = "d", big.mark = ",")))
   expect_mentions(txt, "random seed 0", sprintf("comprised %i samples", rare50$n_samples))
-  expect_mentions(txt, sprintf("rbiom %s", packageVersion("rbiom")), "ecodive")
+  expect_mentions(txt, sprintf("rbiom %s", packageVersion("rbiom")), "mieco")
   expect_mentions(m_refs(rare50), "R Core Team", "Smith DP. rbiom:", "Smith DP, Cregeen SJJ, Petrosino JF (2026). ecodive:")
 
   # Subsetting, with the expression that was used.
@@ -545,4 +545,8 @@ test_that("package references match the packages' own citations", {
   # ecodive is cited by its paper, with the DOI from its CITATION file.
   doi <- utils::citation("ecodive")[[1]]$doi
   expect(grepl(doi, CITATIONS$smith2026$ref, fixed = TRUE), "ecodive: DOI differs from citation('ecodive')")
+
+  # So is mieco, which does the rarefying, and whose CITATION is that paper.
+  expect_identical(METHODS_PKGS$mieco$key, 'smith2026')
+  expect(grepl(utils::citation("mieco")[[1]]$doi, CITATIONS$smith2026$ref, fixed = TRUE), "mieco: DOI differs from citation('mieco')")
 })

@@ -18,6 +18,9 @@ retaining total observations.
 }
 \section{Heuristic}{
 
+This is the heuristic of \code{\link[mieco:rarefy]{mieco::rarefy()}}'s \code{depth = "auto"}, so rbiom
+and mieco choose the same depth for the same samples.
+
 This function selects a depth by analyzing the trade-off between dropping
 samples (to increase depth) and lowering depth (to keep samples).
 \enumerate{
@@ -44,5 +47,5 @@ doing so doesn't discard more than 90\% of the dataset's total information.
 
 }
 \seealso{
-\code{\link[=rarefy]{rarefy()}} which uses this heuristic when \code{depth = NULL}.
+\code{\link[=rarefy]{rarefy()}} which uses this heuristic when \code{depth = "auto"}.
 }

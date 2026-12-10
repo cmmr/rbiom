@@ -136,3 +136,41 @@ test_that("clone independence", {
   expect_false(all(a$metadata$Age == 0))
   expect_equal(length(a$history), length(b$history) - 1L)
 })
+
+
+test_that("factor levels that no sample has are dropped wherever samples leave", {
+
+  saliva <- hmp50$metadata$.sample[hmp50$metadata$`Body Site` == "Saliva"]
+  b      <- mutate(hmp50, Site = factor(`Body Site`, levels = rev(levels(`Body Site`))), Old = factor(Age > 30))
+
+  only <- function (x) {
+    md <- x$metadata
+    expect_identical(md$.sample, x$samples)
+    expect_identical(levels(md$`Body Site`), "Saliva")
+    expect_identical(levels(md$Site), "Saliva")
+    expect_identical(levels(md$Old), sort(unique(as.character(md$Old))))
+  }
+
+  only(b[saliva])
+  only(b[, saliva])
+  only(subset(b, `Body Site` == "Saliva"))
+  only(keep_samples(b, keep = list('Body Site' = "Saliva")))
+  only(slice(b, match(saliva, b$samples)))
+  only(slice_head(subset(b, `Body Site` == "Saliva"), n = 5))
+  only(na.omit(mutate(b, X = ifelse(`Body Site` == "Saliva", 1, NA))))
+  only(rarefy(subset(b, `Body Site` == "Saliva"), depth = 100))
+
+  x <- b$clone()
+  x$counts <- x$counts[, saliva]
+  only(x)
+
+  x <- b$clone()
+  suppressWarnings(x$metadata <- x$metadata[x$metadata$.sample %in% saliva, ])   # warns of the samples dropped
+  only(x)
+
+  # Ordered factors stay ordered, with their levels in order.
+  o <- mutate(hmp50, Size = factor(ifelse(Age > 30, "big", "small"), levels = c("small", "big"), ordered = TRUE))
+  s <- subset(o, Age <= 30)
+  expect_true(is.ordered(s$metadata$Size))
+  expect_identical(levels(s$metadata$Size), "small")
+})

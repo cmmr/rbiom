@@ -98,10 +98,18 @@
 #' | \code{<rbiom>$clone()}           | Safely duplicate an rbiom object.                |
 #' | \code{\link[=subset]{<rbiom>[}}  | Subset to a specific set of sample names.        |
 #' | [subset()]                       | Subset samples according to metadata properties. |
+#' | [keep_samples()]                 | Keep or drop samples by conditions given as data. |
 #' | [slice()]                        | Subset to a specific number of samples.          |
 #' | [mutate()]                       | Create, modify, and delete metadata fields.      |
+#' | [biom_rollup()]                  | Sum the OTU counts to a taxonomic rank.          |
 #' | [rarefy()]                       | Sub-sample OTU counts to an even sampling depth. |
-#' 
+#'
+#' Whenever samples are removed (by any of these functions, or by assigning
+#' to `$counts` or `$metadata`), they leave the counts and the metadata
+#' alike, factor fields lose the levels that no sample has any more, and
+#' OTUs that no remaining sample has are removed with their taxonomy,
+#' sequences, and tree tips.
+#'
 #' 
 #' 
 #' @examples
@@ -321,8 +329,9 @@ rbiom <- R6::R6Class(
 
 rb__sync <- function (self, private, sids, otus) {
   
-  mtx <- private$.counts
-  
+  mtx    <- private$.counts
+  record <- attr(mtx, '.mieco', exact = TRUE)
+
   #________________________________________________________
   # Ordering of sids/otus when not explicitly provided.
   #________________________________________________________
@@ -363,6 +372,9 @@ rb__sync <- function (self, private, sids, otus) {
       private$.sequences <- private$.sequences[otus]
   
   
+  # Subsetting drops attributes: a subset keeps mieco's record.
+  attr(mtx, '.mieco') <- record
+
   private$.hash     <- NULL
   private$.counts   <- mtx
   private$.metadata <- relevel(private$.metadata)
@@ -722,7 +734,20 @@ rb_counts <- function (self, private, value) {
         'x' = "Can't subset to zero OTUs." ))
     
     mtx <- mtx[otus, sids, drop = FALSE]
+
   }
+
+  #________________________________________________________
+  # mieco's record of how the counts were made (see mieco_record.r).
+  # The same counts for fewer samples or OTUs (a subset) keep it. Any
+  # other new counts come without one, even if `value` carries one: only
+  # rbiom's own functions set it (mieco_record_set()), so that mieco is
+  # never told something false about counts changed outside it.
+  #________________________________________________________
+  record <- NULL
+  if (!is.null(private$.counts) && is_sub_counts(mtx, private$.counts))
+    record <- attr(private$.counts, '.mieco', exact = TRUE)
+  attr(mtx, '.mieco') <- record
 
 
   #________________________________________________________

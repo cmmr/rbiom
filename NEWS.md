@@ -139,6 +139,36 @@
 
 ## Data handling
 
+* New `keep_samples(biom, keep, drop)`: keeps the samples that meet every
+  condition in `keep` and none in `drop`. Conditions are data, not R 
+  expressions: a list named by metadata field, each the values to match 
+  (`list('Body Site' = c("Saliva", "Stool"))`, compared as text) or a 
+  numeric range (`list(Age = list(min = 20, max = 40))`, ends included, 
+  either optional). A missing value meets no condition, so `drop` is the 
+  inverse of `keep` that keeps samples without a value. Scripts and programs
+  can build the conditions from user choices; `subset()` remains for 
+  expressions written by hand.
+* New `biom_rollup(biom, rank, unc)`: sums the counts to a taxonomic rank 
+  and returns an rbiom object with the same samples and metadata, whose 
+  OTUs are the rank's taxa (as in `taxa_matrix()`, with unclassified OTUs 
+  handled by `unc`) and whose taxonomy has the ranks down to `rank`. The 
+  tree and sequences, which describe the OTUs, are removed.
+* `rarefy()` sub-samples with `mieco::rarefy()` instead of 
+  `ecodive::rarefy()`. The counts are the same for the same `depth` and 
+  `seed`. Its `depth` defaults to `"auto"`, as in mieco; `NULL` still means 
+  the same, and the depth chosen is still written into `biom$code`. Asking 
+  for more observations than any sample has is an error that says so.
+* The rarefied counts keep the record that `mieco::rarefy()` attaches to its
+  result (`attr(biom$counts, ".mieco")`), for mieco's history and methods 
+  text. Subsets of the counts keep it, `biom_rollup()` adds the step that 
+  `mieco::count_rollup()` would, and any other change to the counts 
+  (including assigning to `biom$counts`) removes it.
+* When samples leave an rbiom object (`rarefy()`, `subset()`, 
+  `keep_samples()`, `[`, `slice()`, `na.omit()`, or an assignment to 
+  `$counts` or `$metadata`), they leave the counts and the metadata alike 
+  and factor fields lose the levels that no sample has any more, as before; 
+  this is now documented and tested for each of them. An rbiom object 
+  prepared this way can be given to mieco's functions as their `counts`.
 * `subset()` and `subset_taxa()` treat `NA` conditions as `FALSE`, like 
   `base::subset()`.
 * Single-sample and single-OTU objects work (`biom[1]`).
@@ -386,6 +416,9 @@
 * Suggests Rtsne instead of tsne.
 * Suggests lmerTest and lme4 (for `taxa_da()` with `strata`).
 * Requires ecodive (>= 2.3.1).
+* Imports mieco, for rarefying (`Remotes: cmmr/mieco` until it is on CRAN).
+  mieco also exports `rarefy()`: whichever package is attached last masks 
+  the other's, so scripts that attach both should call `rbiom::rarefy()`.
 
 
 # rbiom 3.1.1

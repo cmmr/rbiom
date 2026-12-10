@@ -43,6 +43,7 @@ Imports:
     lifecycle,
     magrittr,
     Matrix,
+    mieco,
     patchwork (>= 1.2.0),
     permute,
     R6,
@@ -75,4 +76,6 @@ Suggests:
     testthat,
     TreeSummarizedExperiment,
     uwot
+Remotes:
+    cmmr/mieco
 Config/roxygen2/version: 8.1.1

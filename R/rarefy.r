@@ -9,14 +9,15 @@
 #' @family transformations
 #' @seealso [`suggest_rarefy_depth()`] for details on the default depth selection.
 #'
-#' @param depth   The number of observations to keep per sample. Must be an
-#'        integer greater than 0.
+#' @param depth   The number of observations to keep per sample: an integer
+#'        greater than 0, or `"auto"`.
 #'        \itemize{
-#'          \item If `NULL` (the default), a depth is automatically selected
-#'                that retains at least 10% of the dataset's total abundance
-#'                while maximizing the number of samples kept. See
+#'          \item `"auto"` (the default) selects the smallest depth that
+#'                retains at least 10% of the dataset's total abundance,
+#'                which keeps as many samples as possible. See
 #'                [`suggest_rarefy_depth()`] for the specific heuristic used.
-#'                The selected depth is recorded in `biom$code`.
+#'                The selected depth is recorded in `biom$code`. `NULL` is
+#'                the same as `"auto"`.
 #'          \item Samples with total counts less than `depth` will be
 #'                dropped from the result.
 #'        }
@@ -46,6 +47,30 @@
 #'
 #' The transformation is recorded in the object's history (`biom$code`).
 #'
+#' @section Engine:
+#' The sub-sampling is done by [mieco::rarefy()], with the samples as the
+#' columns of `biom$counts`: the same `depth` and `seed` give the same counts
+#' as `mieco::rarefy(t(as.matrix(biom)), depth, seed)`. Its result goes back
+#' into `biom`, so the samples left out by rarefying leave every part of the
+#' object, as for [subset()]: the counts, the rows of `$metadata` (whose
+#' factors lose the levels no sample has any more), and the OTUs that no
+#' sample has after rarefying, with their taxonomy, sequences, and tree tips.
+#' The rarefied object can be handed straight to mieco's functions, which
+#' take an rbiom object wherever they take `counts`.
+#'
+#' The counts keep mieco's record of the step, `attr(biom$counts, ".mieco")`,
+#' the same record that `mieco::rarefy()` attaches to the table it returns,
+#' so that mieco's history and methods text can say how the counts were
+#' rarefied. Subsets of the counts (fewer samples or OTUs, as from
+#' [keep_samples()] or [subset()]) keep it; [biom_rollup()] adds its own
+#' step; any other change to the counts removes it.
+#'
+#' @section Masking:
+#' The mieco package also exports a `rarefy()`, which takes a matrix with the
+#' samples in rows and returns a matrix. Whichever of rbiom and mieco is
+#' attached last masks the other's `rarefy()`. Scripts that attach both
+#' should write `rbiom::rarefy(biom)` to rarefy an rbiom object.
+#'
 #' @export
 #' @examples
 #'     library(rbiom)
@@ -65,13 +90,13 @@
 #'     biom_auto$code
 #'
 rarefy <- function(
-    biom, depth = NULL, seed = 0L, inflate = FALSE, clone = TRUE, cpus = n_cpus()) {
+    biom, depth = "auto", seed = 0L, inflate = FALSE, clone = TRUE, cpus = n_cpus()) {
 
   biom <- as_rbiom(biom)
   if (isTRUE(clone)) biom <- biom$clone()
   schema_check('rarefy', environment())
 
-  validate_var_range('depth', int = TRUE, range = arg_range(FN_SCHEMA$rarefy$params$depth), null_ok = TRUE, n = 1)
+  validate_depth_auto()
   validate_seed()
   validate_bool('inflate')
   validate_cpus()
@@ -89,16 +114,25 @@ rarefy <- function(
         'x' = "Unable to rarefy non-integer counts.",
         'i' = "Set `inflate = TRUE` to scale them to integers first (see `biom_inflate()`)." ))
     counts <- inflate_counts(counts)
+    attr(counts, '.mieco') <- NULL
   }
 
 
   #________________________________________________________
   # Default depth selection.
   #________________________________________________________
-  if (is.null(depth))
-    depth <- depth_from_sums(colSums(counts))
+  sums <- colSums(counts)
+  auto <- is.null(depth)
+
+  if (auto)
+    depth <- depth_from_sums(sums)
 
   depth <- as.integer(depth)
+
+  if (!any(sums >= depth))
+    cli_abort(c(
+      'x' = "No sample has {depth} or more observations to rarefy to.",
+      'i' = "The largest sample has {max(sums)}." ))
 
 
   #________________________________________________________
@@ -111,17 +145,82 @@ rarefy <- function(
 
   biom_transform(
     biom = biom,
-    expr = biom$counts <- ecodive::rarefy(
-      counts = counts,
-      margin = 2L,
-      depth  = depth,
-      seed   = seed,
-      cpus   = cpus,
-      drop   = TRUE,
-      warn   = FALSE ),
+    expr = {
+      counts      <- rarefy_counts(counts, if (auto) 'auto' else depth, seed, cpus)
+      biom$counts <- counts
+      mieco_record_set(biom, attr(counts, '.mieco', exact = TRUE))
+    },
     call         = pc$call,
     reproducible = pc$reproducible,
     clone        = clone )
+}
+
+
+
+#________________________________________________________
+# Rarefy a dgCMatrix with samples in columns, using mieco. Samples with
+# fewer than `depth` observations are left out.
+#
+# The result keeps mieco's record of the step (attribute `.mieco`, see
+# mieco_record.r), continuing any record `counts` has, as though the
+# counts had been given to mieco::rarefy() with the samples in rows: the
+# step doesn't list `margin`, and `depth` and `seed` are recorded as
+# numbers, as written in a call. `depth = "auto"` lets mieco choose the
+# depth (the same as suggest_rarefy_depth()) and record it as it does;
+# its message saying so is muffled, as rbiom records the depth in
+# `biom$code`.
+#________________________________________________________
+rarefy_counts <- function (counts, depth, seed, cpus) {
+
+  res <- suppressMessages(mieco::rarefy(
+    counts = counts,
+    depth  = if (is.numeric(depth)) as.numeric(depth) else depth,
+    seed   = as.numeric(seed),
+    margin = 2L,
+    drop   = TRUE,
+    warn   = FALSE,
+    cpus   = cpus ))
+
+  record <- mieco_record_ok(attr(res, '.mieco', exact = TRUE))
+  if (!is.null(record)) {
+    n <- length(record$history)
+    record$history[[n]]$args$margin <- NULL
+    if (length(record$history[[n]]$args) == 0) record$history[[n]]$args <- NULL
+
+    # mieco records an automatic depth after the step's other fields.
+    step <- record$history[[n]]
+    if (!is.numeric(depth) && !is.null(step$args))
+      record$history[[n]] <- step[c(setdiff(names(step), 'args'), 'args')]
+  }
+
+  attr(res, '.mieco') <- record
+  return (res)
+}
+
+
+
+#________________________________________________________
+# `depth` is "auto" (or NULL, the same), or one integer of at least 1.
+# "auto" becomes NULL.
+#________________________________________________________
+validate_depth_auto <- function (var = 'depth', env = parent.frame()) {
+
+  x <- get(var, pos = env, inherits = FALSE)
+
+  if (is.character(x)) {
+    if (!(length(x) == 1 && isTRUE(tolower(x) == 'auto')))
+      cli_abort("`{var}` must be \"auto\" or an integer of at least 1, not {.val {x}}.")
+    assign(var, NULL, pos = env)
+    return (invisible(NULL))
+  }
+
+  validate_var_range(
+    var     = var,
+    env     = env,
+    int     = TRUE,
+    range   = c(1, Inf),
+    null_ok = TRUE,
+    n       = 1 )
 }
 
 
@@ -391,9 +490,12 @@ biom_rescale <- function(biom, range = c(0, 1), clone = TRUE) {
 #'
 #' @inherit documentation_default
 #'
-#' @seealso [`rarefy()`] which uses this heuristic when `depth = NULL`.
+#' @seealso [`rarefy()`] which uses this heuristic when `depth = "auto"`.
 #'
 #' @section Heuristic:
+#' This is the heuristic of [mieco::rarefy()]'s `depth = "auto"`, so rbiom
+#' and mieco choose the same depth for the same samples.
+#'
 #' This function selects a depth by analyzing the trade-off between dropping
 #' samples (to increase depth) and lowering depth (to keep samples).
 #'
@@ -735,7 +837,8 @@ mtx_rarefy <- function(
 
   # 4. Call New Implementation
   # Note: 'n' is effectively ignored as the new implementation relies on 'depth'
-  # to determine sample retention (via ecodive::rarefy's internal logic).
+  # to determine sample retention: samples with fewer than `depth`
+  # observations are dropped, as mieco::rarefy(drop = TRUE) does.
   biom <- rarefy(
     biom    = biom,
     depth   = depth,

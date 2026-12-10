@@ -121,3 +121,72 @@ test_that("suggest_inflate_depths handles uninformative samples", {
 
   expect_equal(unname(sample_sums(rarefy(as_rbiom(counts), depth = 100, inflate = TRUE))), rep(100, 6))
 })
+
+
+test_that("rarefy() is mieco::rarefy() applied to the samples", {
+
+  h <- hmp50[1:10]
+  r <- rarefy(h, depth = 900, seed = 3)
+
+  # The same counts as mieco gives, samples in rows or in columns.
+  ref <- mieco::rarefy(t(as.matrix(h$counts)), depth = 900, seed = 3, warn = FALSE)
+  ref <- t(unclass(ref))
+  ref <- ref[rowSums(ref) > 0, , drop = FALSE]
+  expect_equal(as.matrix(r$counts), ref[rownames(r$counts), colnames(r$counts)], ignore_attr = TRUE)
+
+  # mieco's record of the step is kept with the counts.
+  expect_identical(attr(r$counts, '.mieco')$fn, "rarefy")
+
+  # "auto" (the default) and NULL choose mieco's automatic depth.
+  sums <- sample_sums(hmp50)
+  auto <- suppressMessages(mieco::rarefy(t(as.matrix(hmp50$counts)), depth = "auto", warn = FALSE))
+  expect_identical(suggest_rarefy_depth(hmp50), as.integer(unique(rowSums(auto))))
+  expect_identical(formals(rarefy)$depth, "auto")
+  expect_equal(rarefy(hmp50)$depth, suggest_rarefy_depth(hmp50))
+  expect_identical(rarefy(hmp50, depth = NULL)$hash, rarefy(hmp50)$hash)
+  expect_identical(rarefy(hmp50, depth = "Auto")$hash, rarefy(hmp50)$hash)
+  expect_true(grepl(sprintf("rarefy(biom, depth = %dL)", suggest_rarefy_depth(hmp50)), rarefy(hmp50)$code, fixed = TRUE))
+
+  expect_error(rarefy(hmp50, depth = "most"), '"auto" or an integer')
+  expect_error(rarefy(hmp50, depth = 0),      "between 1 and Inf")
+  expect_error(rarefy(hmp50, depth = 1e7),    "No sample has 10000000 or more observations")
+  expect_error(fn_check("rarefy", list(depth = "most"), hmp50), '"auto" or an integer')
+  expect_identical(fn_check("rarefy", list(depth = "auto"), hmp50), list(depth = "auto"))
+
+  # The methods name mieco.
+  expect_match(attr(r$methods, 'text'), "mieco", fixed = TRUE)
+})
+
+
+test_that("samples that rarefying leaves out leave the whole object", {
+
+  depth <- 1000
+  sums  <- sample_sums(hmp50)
+  gone  <- names(sums)[sums < depth]
+  expect_true(length(gone) > 0)
+
+  # A field whose "low" level only the samples left out have.
+  b <- mutate(hmp50, Group = factor(ifelse(.sample %in% gone, "low", "high"), levels = c("high", "low")))
+  expect_identical(levels(b$metadata$Group), c("high", "low"))
+
+  r <- rarefy(b, depth = depth)
+
+  expect_identical(r$samples, setdiff(b$samples, gone))
+  expect_identical(colnames(r$counts), r$samples)
+  expect_identical(r$metadata$.sample, r$samples)
+  expect_equal(unname(sample_sums(r)), rep(depth, r$n_samples))
+
+  # Factor fields keep only the levels that the samples left have, in the
+  # same order.
+  for (field in c("Body Site", "Sex", "Group")) {
+    x <- r$metadata[[field]]
+    expect_identical(levels(x), intersect(levels(b$metadata[[field]]), as.character(x)), label = field)
+  }
+  expect_identical(levels(r$metadata$Group), "high")
+
+  # OTUs that no sample has after rarefying are gone from the taxonomy,
+  # sequences, and tree.
+  expect_true(all(Matrix::rowSums(r$counts) > 0))
+  expect_identical(r$taxonomy$.otu, r$otus)
+  expect_setequal(r$tree$tip.label, r$otus)
+})

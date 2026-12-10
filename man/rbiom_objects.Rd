@@ -91,10 +91,19 @@ All functions return an rbiom object.\tabular{ll}{
    \code{<rbiom>$clone()} \tab Safely duplicate an rbiom object. \cr
    \code{\link[=subset]{<rbiom>[}} \tab Subset to a specific set of sample names. \cr
    \code{\link[=subset]{subset()}} \tab Subset samples according to metadata properties. \cr
+   \code{\link[=keep_samples]{keep_samples()}} \tab Keep or drop samples by conditions given as data. \cr
    \code{\link[=slice]{slice()}} \tab Subset to a specific number of samples. \cr
    \code{\link[=mutate]{mutate()}} \tab Create, modify, and delete metadata fields. \cr
+   \code{\link[=biom_rollup]{biom_rollup()}} \tab Sum the OTU counts to a taxonomic rank. \cr
    \code{\link[=rarefy]{rarefy()}} \tab Sub-sample OTU counts to an even sampling depth. \cr
 }
+
+
+Whenever samples are removed (by any of these functions, or by assigning
+to \verb{$counts} or \verb{$metadata}), they leave the counts and the metadata
+alike, factor fields lose the levels that no sample has any more, and
+OTUs that no remaining sample has are removed with their taxonomy,
+sequences, and tree tips.
 }
 
 \examples{

@@ -83,6 +83,7 @@ reference:
     of the data (split-apply-combine).
   contents:
   - subset.rbiom
+  - keep_samples
   - na.omit.rbiom
   - slice.rbiom
   - bdply
@@ -126,6 +127,7 @@ reference:
   - biom_inflate
   - biom_relativize
   - biom_rescale
+  - biom_rollup
   - suggest_rarefy_depth
   - suggest_inflate_depths
   - biom_merge

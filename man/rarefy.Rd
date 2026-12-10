@@ -6,7 +6,7 @@
 \usage{
 rarefy(
   biom,
-  depth = NULL,
+  depth = "auto",
   seed = 0L,
   inflate = FALSE,
   clone = TRUE,
@@ -16,14 +16,15 @@ rarefy(
 \arguments{
 \item{biom}{An \link[=rbiom_objects]{rbiom object}, or any value accepted by \code{\link[=as_rbiom]{as_rbiom()}}.}
 
-\item{depth}{The number of observations to keep per sample. Must be an
-integer greater than 0.
+\item{depth}{The number of observations to keep per sample: an integer
+greater than 0, or \code{"auto"}.
 \itemize{
-\item If \code{NULL} (the default), a depth is automatically selected
-that retains at least 10\% of the dataset's total abundance
-while maximizing the number of samples kept. See
+\item \code{"auto"} (the default) selects the smallest depth that
+retains at least 10\% of the dataset's total abundance,
+which keeps as many samples as possible. See
 \code{\link[=suggest_rarefy_depth]{suggest_rarefy_depth()}} for the specific heuristic used.
-The selected depth is recorded in \code{biom$code}.
+The selected depth is recorded in \code{biom$code}. \code{NULL} is
+the same as \code{"auto"}.
 \item Samples with total counts less than \code{depth} will be
 dropped from the result.
 }}
@@ -73,6 +74,34 @@ The transformation is recorded in the object's history (\code{biom$code}).
 Normalizes the library sizes of a dataset by randomly sub-sampling
 observations from each sample to a specific depth.
 }
+\section{Engine}{
+
+The sub-sampling is done by \code{\link[mieco:rarefy]{mieco::rarefy()}}, with the samples as the
+columns of \code{biom$counts}: the same \code{depth} and \code{seed} give the same counts
+as \code{mieco::rarefy(t(as.matrix(biom)), depth, seed)}. Its result goes back
+into \code{biom}, so the samples left out by rarefying leave every part of the
+object, as for \code{\link[=subset]{subset()}}: the counts, the rows of \verb{$metadata} (whose
+factors lose the levels no sample has any more), and the OTUs that no
+sample has after rarefying, with their taxonomy, sequences, and tree tips.
+The rarefied object can be handed straight to mieco's functions, which
+take an rbiom object wherever they take \code{counts}.
+
+The counts keep mieco's record of the step, \code{attr(biom$counts, ".mieco")},
+the same record that \code{mieco::rarefy()} attaches to the table it returns,
+so that mieco's history and methods text can say how the counts were
+rarefied. Subsets of the counts (fewer samples or OTUs, as from
+\code{\link[=keep_samples]{keep_samples()}} or \code{\link[=subset]{subset()}}) keep it; \code{\link[=biom_rollup]{biom_rollup()}} adds its own
+step; any other change to the counts removes it.
+}
+
+\section{Masking}{
+
+The mieco package also exports a \code{rarefy()}, which takes a matrix with the
+samples in rows and returns a matrix. Whichever of rbiom and mieco is
+attached last masks the other's \code{rarefy()}. Scripts that attach both
+should write \code{rbiom::rarefy(biom)} to rarefy an rbiom object.
+}
+
 \examples{
     library(rbiom)
 
@@ -98,6 +127,8 @@ Other transformations:
 \code{\link[=biom_inflate]{biom_inflate()}},
 \code{\link[=biom_relativize]{biom_relativize()}},
 \code{\link[=biom_rescale]{biom_rescale()}},
+\code{\link[=biom_rollup]{biom_rollup()}},
+\code{\link[=keep_samples]{keep_samples()}},
 \code{\link{modify_metadata}},
 \code{\link{slice_metadata}},
 \code{\link{subset}},

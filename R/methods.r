@@ -278,6 +278,7 @@ CITATIONS <- c(CITATIONS, stats::setNames(METRIC_REFS, paste0("metric_", names(M
 METHODS_PKGS <- list(
   rbiom    = list(authors = "Smith DP",                                title = "Integrated Analysis and Visualization of Microbiome Data"),
   ecodive  = list(key = 'smith2026'),
+  mieco    = list(key = 'smith2026'),
   vegan    = list(authors = "Oksanen J, Simpson G, Blanchet F, et al", title = "Community Ecology Package"),
   emmeans  = list(authors = "Lenth R, Piaskowski J",                   title = "Estimated Marginal Means, aka Least-Squares Means"),
   mgcv     = list(key = 'wood2011'),
@@ -630,6 +631,53 @@ methods_table_sentence <- function (s) {
 }
 
 
+#________________________________________________________
+# keep_samples(): "Samples were kept whose Body Site was 'Saliva' or
+# 'Stool' and whose Age was between 20 and 40; samples whose Sex was
+# 'Male' were excluded."
+#________________________________________________________
+methods_keep_samples <- function (h) {
+
+  # The conditions, as recorded: a call of list(), c(), and constants.
+  conds <- function (name) {
+    e <- h$args[[name]]
+    if (is.null(e)) return (NULL)
+    env <- rlang::new_environment(list(list = base::list, c = base::c), parent = emptyenv())
+    tryCatch(eval(e, env), error = function (err) NA)
+  }
+
+  words <- function (x) {
+    if (!is.list(x) || is.null(names(x))) return (NULL)
+    vapply(names(x), FUN.VALUE = '', function (field) {
+      v <- x[[field]]
+      if (is.list(v)) {
+        what <- if (!is.null(v$min) && !is.null(v$max)) sprintf("between %s and %s", methods_num(v$min), methods_num(v$max))
+                else if (!is.null(v$min)) sprintf("at least %s", methods_num(v$min))
+                else sprintf("at most %s", methods_num(v$max))
+      } else {
+        what <- methods_join(sprintf("'%s'", as.character(v)), "or")
+      }
+      sprintf("whose %s was %s", field, what)
+    })
+  }
+
+  keep <- conds('keep')
+  drop <- conds('drop')
+  if (identical(keep, NA) || identical(drop, NA))
+    return ("Samples were selected by their metadata.")
+
+  kw <- words(keep)
+  dw <- words(drop)
+
+  out <- c(
+    if (length(kw) > 0) sprintf("Samples were kept %s", methods_join(kw)),
+    if (length(dw) > 0) sprintf("%s %s were excluded", if (length(kw) > 0) "samples" else "Samples", methods_join(dw, "or")) )
+
+  if (length(out) == 0) return (NULL)
+  paste0(paste(out, collapse = "; "), ".")
+}
+
+
 methods_prep_step <- function (h, ctx) {
 
   A <- function (name, default = NULL) methods_arg(h, name, default)
@@ -656,7 +704,7 @@ methods_prep_step <- function (h, ctx) {
     },
 
     rarefy = {
-      ctx$use('ecodive', "rarefaction")
+      ctx$use('mieco', "rarefaction")
       depth <- A('depth')
       seed  <- A('seed', 0L)
       sprintf(
@@ -691,6 +739,24 @@ methods_prep_step <- function (h, ctx) {
     },
 
     `[` = "A subset of samples and/or OTUs was selected.",
+
+    keep_samples = methods_keep_samples(h),
+
+    biom_rollup = {
+      rank <- A('rank')
+      if (is_scalar_character(rank) && !is.na(rank)) {
+        unc  <- A('unc', "singly")
+        rest <- switch(
+          EXPR    = if (is_scalar_character(unc)) unc else "",
+          singly  = sprintf("; OTUs without a %s name were kept as taxa of their own", rank),
+          grouped = sprintf("; OTUs without a %s name were summed by their lowest named rank", rank),
+          drop    = sprintf("; OTUs without a %s name were excluded", rank),
+          "" )
+        sprintf("OTU counts were summed by %s%s.", rank, rest)
+      } else {
+        "OTU counts were summed by taxonomic rank."
+      }
+    },
 
     na.omit = {
       fields <- A('fields')
@@ -1009,7 +1075,7 @@ methods_pairs <- function (call) {
 
 methods_rare <- function (call, info, ctx) {
 
-  ctx$use('ecodive', "rarefaction")
+  ctx$use('mieco', "rarefaction")
 
   depths <- tryCatch(info$data[['.depth']], error = function (e) NULL)
 
@@ -1468,7 +1534,7 @@ methods_software <- function (pkgs, ctx) {
   }
 
   # Most specific first; graphics last.
-  order <- c('ecodive', 'vegan', 'Rtsne', 'uwot', 'mgcv', 'emmeans', 'lmerTest', 'ggplot2')
+  order <- c('ecodive', 'mieco', 'vegan', 'Rtsne', 'uwot', 'mgcv', 'emmeans', 'lmerTest', 'ggplot2')
   used  <- c(intersect(order, names(pkgs)), setdiff(names(pkgs), order))
 
   parts <- vapply(used, FUN.VALUE = '', function (pkg) {
