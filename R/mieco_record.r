@@ -7,8 +7,7 @@
 # the results made from it all read it. rbiom keeps that record as the
 # attribute `.mieco` of the counts matrix, `attr(biom$counts, ".mieco")`:
 #
-#   * rarefy() keeps the record that mieco::rarefy() made, as though the
-#     counts had been given to it with the samples in rows;
+#   * rarefy() keeps the record that mieco::rarefy() made, unchanged;
 #   * edits that leave the counts as they are (metadata, taxonomy, tree,
 #     names) keep the record;
 #   * any other new counts come without one, as a table changed outside

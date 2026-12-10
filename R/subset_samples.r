@@ -1,10 +1,10 @@
-#' Keep or drop samples by conditions on their metadata.
+#' Subset samples by their metadata.
 #'
-#' The conditions are data: a list named by metadata field, each the values
-#' to match or a numeric range. A script or a program can therefore build
-#' them from user choices, with any field names, without writing R
-#' expressions. For conditions written by hand, [subset()] takes any R
-#' expression.
+#' Keeps the samples that meet every condition: each expression in `subset`
+#' and `...`, evaluated against the metadata as in [subset()]; and the
+#' conditions in `keep` and `drop`, which are data rather than expressions,
+#' so that a script or program can build them from user choices, with any
+#' field names. [subset_taxa()] does the same for OTUs, by their taxonomy.
 #'
 #' @inherit documentation_biom.rbiom
 #' @inherit documentation_return.biom return
@@ -12,13 +12,21 @@
 #'
 #' @family transformations
 #'
-#' @param keep   The samples to keep: `NULL` (the default) keeps all of
-#'        them; or a list of conditions, named by metadata field, that a
-#'        sample must all meet to be kept. See "Conditions".
+#' @param subset   Logical expression for the samples to keep, evaluated
+#'        against `x$metadata` as in [subset()]. As with [base::subset()],
+#'        `NA` is treated as `FALSE`. Default: `NULL` (no expression).
 #'
-#' @param drop   The samples to leave out: `NULL` (the default) for none;
-#'        or a list of conditions, named by metadata field. A sample that
-#'        meets any of them is left out. See "Conditions".
+#' @param ...   More logical expressions, unnamed, which samples must also
+#'        meet. A named argument is an error: `Age = 5` is not a condition
+#'        (`Age == 5` is).
+#'
+#' @param keep   A list of conditions, named by metadata field, that a
+#'        sample must all meet to be kept. See "Conditions".
+#'        Default: `NULL` (none).
+#'
+#' @param drop   A list of conditions, named by metadata field. A sample
+#'        that meets any of them is left out. See "Conditions".
+#'        Default: `NULL` (none).
 #'
 #' @section Conditions:
 #' Each condition in `keep` or `drop` is one of:
@@ -39,53 +47,107 @@
 #' keeps the samples aged 20 or more; `drop = list(Age = list(min = 20))`
 #' keeps the others, including those whose age is unknown.
 #'
-#' A sample is kept when it meets every condition in `keep` and none in
-#' `drop`.
-#'
 #' Field names are matched as by the plotting functions: exactly, or else
 #' ignoring case, or by an unambiguous abbreviation.
 #'
+#' A sample is kept when every expression is `TRUE` for it, and it meets
+#' every condition in `keep` and none in `drop`. With none of them given,
+#' all samples are kept.
+#'
 #' @section What changes:
-#' Like every function that removes samples, `keep_samples()` removes them
+#' Like every function that removes samples, `subset_samples()` removes them
 #' from the counts and the metadata alike, drops factor levels that no
 #' sample has any more, and drops OTUs that none of the samples kept has
-#' (from the counts, taxonomy, sequences, and tree). The call is recorded in
-#' `biom$code`.
+#' (from the counts, taxonomy, sequences, and tree). Since the counts are
+#' then a subset, they lose mieco's record of how they were made (see
+#' [rarefy()]): select samples before rarefying. The call is recorded in
+#' `x$code`.
 #'
-#' @seealso [subset()] for conditions written as an R expression, `[` for
-#'   samples by name, and [na.omit()] for samples with missing values.
+#' @section Masking:
+#' The phyloseq package also exports a `subset_samples()`, for phyloseq
+#' objects. Whichever of rbiom and phyloseq is attached last masks the
+#' other's. Scripts that attach both should write `rbiom::subset_samples()`.
+#'
+#' @seealso [subset()] for one expression, `[` for samples by name, and
+#'   [na.omit()] for samples with missing values.
 #'
 #' @export
 #' @examples
 #'     library(rbiom)
 #'
-#'     # Two body sites, and ages from 20 to 30.
-#'     biom <- keep_samples(hmp50, keep = list(
-#'       'Body Site' = c("Saliva", "Stool"),
-#'       Age         = list(min = 20, max = 30) ))
+#'     # Expressions, as in subset().
+#'     biom <- subset_samples(hmp50, `Body Site` %in% c("Saliva", "Stool"), Age < 30)
 #'     biom$metadata
 #'     levels(biom$metadata$`Body Site`)
 #'
-#'     # Every sample except those from the nose.
-#'     biom <- keep_samples(hmp50, drop = list('Body Site' = "Anterior nares"))
-#'     table(biom$metadata$`Body Site`)
+#'     # Conditions as data.
+#'     biom <- subset_samples(hmp50,
+#'       keep = list('Body Site' = c("Saliva", "Stool"), Age = list(min = 20, max = 30)),
+#'       drop = list(Sex = "Male") )
+#'     biom$metadata
 #'
-#'     # The conditions can come from variables.
-#'     field  <- "Sex"
-#'     values <- "Female"
-#'     biom   <- keep_samples(hmp50, keep = setNames(list(values), field))
+#'     # Both, and conditions from variables.
+#'     field <- "Body Site"
+#'     biom  <- subset_samples(hmp50, BMI < 30, keep = setNames(list("Stool"), field))
 #'     biom$code
 #'
-keep_samples <- function (biom, keep = NULL, drop = NULL, clone = TRUE) {
+subset_samples <- function (x, subset = NULL, ..., keep = NULL, drop = NULL, clone = TRUE) {
 
-  biom <- as_rbiom(biom)
+  env  <- parent.frame()
+
+
+  #________________________________________________________
+  # The expressions: `subset` and each unnamed `...`.
+  #________________________________________________________
+  dots <- as.list(substitute(list(...)))[-1]
+  nms  <- names(dots) %||% rep("", length(dots))
+
+  if (any(nzchar(nms))) {
+    bad    <- nms[nzchar(nms)][[1]]
+    fields <- tryCatch(x$fields, error = function (e) NULL)
+    hint   <- if (tolower(bad) %in% c('keep', 'drop', 'clone', 'subset', 'x'))
+                "Did you mean `{tolower(bad)} = `? Argument names are lower case."
+              else if (tolower(bad) %in% tolower(fields))
+                "To compare a field with a value, write `{bad} == ...`."
+    cli_abort(c(
+      'x' = "`...` takes unnamed expressions, not a named argument: {.code {bad} = }.",
+      'i' = hint ))
+  }
+
+  biom <- as_rbiom(x)
   if (isTRUE(clone)) biom <- biom$clone()
 
+  exprs <- c(list(substitute(subset)), unname(dots))
+  exprs <- exprs[!vapply(exprs, is.null, logical(1))]
+
+  # Nothing to subset by: the object as it is.
+  if (length(exprs) == 0 && length(keep) == 0 && length(drop) == 0)
+    return (if (isTRUE(clone)) biom else invisible(biom))
+
+
+  #________________________________________________________
+  # Which samples meet every condition.
+  #________________________________________________________
   keep <- sample_conditions(biom, keep, 'keep')
   drop <- sample_conditions(biom, drop, 'drop')
 
   md <- biom$metadata
   ok <- rep(TRUE, nrow(md))
+
+  for (expr in exprs) {
+
+    res <- eval(expr = expr, envir = md, enclos = env)
+
+    if (is.logical(res) && length(res) == 1)
+      res <- rep(res, nrow(md))
+
+    if (!is.logical(res) || length(res) != nrow(md))
+      cli_abort(c(
+        'x' = "Each expression must evaluate to a logical vector with one value per sample.",
+        'i' = "{.code {deparse1(expr)}} gave {.type {res}} of length {length(res)}; expected length {nrow(md)}." ))
+
+    ok <- ok & !is.na(res) & res
+  }
 
   for (field in names(keep))
     ok <- ok & meets_condition(md[[field]], keep[[field]])
@@ -94,17 +156,30 @@ keep_samples <- function (biom, keep = NULL, drop = NULL, clone = TRUE) {
     ok <- ok & !meets_condition(md[[field]], drop[[field]])
 
   if (!any(ok))
-    cli_abort("No samples meet the conditions in `keep` and `drop`.")
+    cli_abort("No samples meet the conditions.")
 
-  args <- list(quote(biom))
+
+  #________________________________________________________
+  # The call, with free variables in the expressions inlined.
+  #________________________________________________________
+  reproducible <- TRUE
+  args <- lapply(exprs, function (e) {
+    pi <- prov_inline(e, env, exclude = biom$fields)
+    if (!pi$reproducible) reproducible <<- FALSE
+    pi$expr
+  })
+  args <- c(list(quote(biom)), args)
   if (length(keep) > 0) args$keep <- conditions_call(keep)
   if (length(drop) > 0) args$drop <- conditions_call(drop)
+
+  if (all(ok))
+    return (biom_transform(biom = biom, expr = NULL, call = as.call(c(as.name('subset_samples'), args)), reproducible = reproducible, clone = clone))
 
   biom_transform(
     biom         = biom,
     expr         = biom$counts <- biom$counts[, md[['.sample']][ok], drop = FALSE],
-    call         = as.call(c(as.name('keep_samples'), args)),
-    reproducible = TRUE,
+    call         = as.call(c(as.name('subset_samples'), args)),
+    reproducible = reproducible,
     clone        = clone )
 }
 

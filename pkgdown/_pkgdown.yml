@@ -83,7 +83,7 @@ reference:
     of the data (split-apply-combine).
   contents:
   - subset.rbiom
-  - keep_samples
+  - subset_samples
   - na.omit.rbiom
   - slice.rbiom
   - bdply

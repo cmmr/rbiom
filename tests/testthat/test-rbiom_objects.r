@@ -154,7 +154,7 @@ test_that("factor levels that no sample has are dropped wherever samples leave",
   only(b[saliva])
   only(b[, saliva])
   only(subset(b, `Body Site` == "Saliva"))
-  only(keep_samples(b, keep = list('Body Site' = "Saliva")))
+  only(subset_samples(b, keep = list('Body Site' = "Saliva")))
   only(slice(b, match(saliva, b$samples)))
   only(slice_head(subset(b, `Body Site` == "Saliva"), n = 5))
   only(na.omit(mutate(b, X = ifelse(`Body Site` == "Saliva", 1, NA))))

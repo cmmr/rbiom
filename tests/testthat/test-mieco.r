@@ -1,9 +1,25 @@
 
+# rbiom rarefies with mieco::rarefy(counts, margin = 2): the record lists
+# `margin`, which the matrix route (samples in rows) doesn't. Compare the
+# records and the methods text without it; all else exactly.
+no_margin <- function (rec) {
+  if (is.null(rec)) return (NULL)
+  drop_m <- function (s) {
+    s$args$margin <- NULL
+    if (length(s$args) == 0) s$args <- NULL
+    s[order(names(s))]
+  }
+  if (!is.null(rec$history)) rec$history <- lapply(rec$history, drop_m)
+  rec[order(names(rec))]
+}
+text_no_margin <- function (txt) gsub("margin = 2L?(, )?", "", gsub(", margin = 2L?", "", txt))
+
+
 # A dataset prepared as a generated script prepares one, then handed to
 # mieco's functions as their `counts`.
 prepared <- function () {
-  biom <- keep_samples(
-    biom = hmp50,
+  biom <- subset_samples(
+    x    = hmp50,
     keep = list('Body Site' = c("Saliva", "Stool", "Buccal mucosa"), Age = list(max = 35)),
     drop = list(Sex = "Male") )
   rarefy(biom, depth = 1000)
@@ -76,7 +92,7 @@ test_that("mieco::count_rollup() of a rarefied rbiom object continues its histor
   expect_identical(rec$history[[2]]$args, list(feature_groups = "Phylum"))
   expect_identical(rec$norm, "rarefy")
   expect_match(
-    object = mieco::methods_text(cr)[["text"]],
+    object = text_no_margin(mieco::methods_text(cr)[["text"]]),
     regexp = "Counts were rarefied to an even sampling depth (rarefy(depth = 1000)). The counts of the features in each group were summed (count_rollup(feature_groups = 'Phylum')).",
     fixed  = TRUE )
 })
@@ -88,23 +104,23 @@ test_that("rarefy() keeps mieco's record of the step, as mieco::rarefy() makes i
 
   r  <- rarefy(hmp50, depth = 1000, seed = 3)
   m  <- mieco::rarefy(mtx, depth = 1000, seed = 3, warn = FALSE)
-  expect_identical(attr(r$counts, '.mieco'), attr(m, '.mieco'))
+  expect_identical(no_margin(attr(r$counts, '.mieco')), no_margin(attr(m, '.mieco')))
 
   # An automatic depth is recorded as mieco records it.
   r <- rarefy(hmp50)
   m <- suppressMessages(mieco::rarefy(mtx, warn = FALSE))
-  expect_identical(attr(r$counts, '.mieco'), attr(m, '.mieco'))
+  expect_identical(no_margin(attr(r$counts, '.mieco')), no_margin(attr(m, '.mieco')))
   expect_identical(attr(r$counts, '.mieco')$norm, "rarefy")
 
   # mieco's results from the counts continue the history: the methods text
   # says how they were rarefied.
   r  <- rarefy(hmp50, depth = 1000, seed = 3)
   m  <- mieco::rarefy(mtx, depth = 1000, seed = 3, warn = FALSE)
-  txt <- mieco::methods_text(mieco::bray(r$counts, margin = 2L))[["text"]]
+  txt <- text_no_margin(mieco::methods_text(mieco::bray(r$counts, margin = 2L))[["text"]])
   expect_match(txt, "Counts were rarefied to an even sampling depth (rarefy(depth = 1000, seed = 3))", fixed = TRUE)
   expect_identical(
-    attr(mieco::bray(r$counts, margin = 2L), '.mieco')$history[[1]],
-    attr(mieco::bray(m), '.mieco')$history[[1]] )
+    no_margin(list(history = attr(mieco::bray(r$counts, margin = 2L), '.mieco')$history[1])),
+    no_margin(list(history = attr(mieco::bray(m), '.mieco')$history[1])) )
 })
 
 
@@ -121,7 +137,7 @@ test_that("the record survives edits that leave the counts alone, and goes when 
   expect_identical(attr(biom_inflate(r)$counts, '.mieco'), rec)
 
   # A subset of the samples or OTUs, as mieco treats a subset of a table.
-  expect_null(attr(keep_samples(r, keep = list(Sex = "Female"))$counts, '.mieco'))
+  expect_null(attr(subset_samples(r, keep = list(Sex = "Female"))$counts, '.mieco'))
   expect_null(attr(subset(r, Age > 25)$counts, '.mieco'))
   expect_null(attr(r[1:10]$counts, '.mieco'))
   expect_null(attr(r[r$otus[1:100], ]$counts, '.mieco'))
@@ -141,7 +157,7 @@ test_that("the record survives edits that leave the counts alone, and goes when 
 
   # Unrarefied data has none.
   expect_null(attr(hmp50$counts, '.mieco'))
-  expect_null(attr(keep_samples(hmp50, keep = list(Sex = "Female"))$counts, '.mieco'))
+  expect_null(attr(subset_samples(hmp50, keep = list(Sex = "Female"))$counts, '.mieco'))
 })
 
 
@@ -150,8 +166,8 @@ test_that("mieco's results from a rarefied rbiom object say what the matrix rout
   # mieco takes an rbiom object's history from attr(biom$counts, ".mieco"),
   # as it takes a table's from attr(x, ".mieco").
   mtx <- t(as.matrix(hmp50$counts))
-  mt  <- function (x) mieco::methods_text(x)[["text"]]
-  hx  <- function (x) attr(x, '.mieco')$history
+  mt  <- function (x) text_no_margin(mieco::methods_text(x)[["text"]])
+  hx  <- function (x) no_margin(list(history = attr(x, '.mieco')$history))$history
 
   for (seed in c(0, 3)) {
 
@@ -169,10 +185,11 @@ test_that("mieco's results from a rarefied rbiom object say what the matrix rout
 
   # Rarefying again: mieco and rbiom treat it alike, and continue the history.
   again_m <- mieco::rarefy(m, depth = 500, warn = FALSE)
-  expect_identical(attr(mieco::rarefy(r, depth = 500, warn = FALSE), '.mieco'), attr(again_m, '.mieco'))
-  expect_identical(attr(rarefy(r, depth = 500)$counts, '.mieco'), attr(again_m, '.mieco'))
+  again_r <- rarefy(r, depth = 500)
+  expect_identical(no_margin(attr(again_r$counts, '.mieco')), no_margin(attr(again_m, '.mieco')))
+  expect_identical(as.matrix(again_r$counts), t(unclass(again_m))[again_r$otus, again_r$samples], ignore_attr = TRUE)
 
   # Without a record (a subset of the rarefied counts), only the step itself.
-  s <- keep_samples(r, keep = list(Sex = "Female"))
+  s <- subset_samples(r, keep = list(Sex = "Female"))
   expect_identical(vapply(hx(mieco::bray(s)), `[[`, "", "fn"), "bray")
 })

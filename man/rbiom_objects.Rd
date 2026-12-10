@@ -91,7 +91,7 @@ All functions return an rbiom object.\tabular{ll}{
    \code{<rbiom>$clone()} \tab Safely duplicate an rbiom object. \cr
    \code{\link[=subset]{<rbiom>[}} \tab Subset to a specific set of sample names. \cr
    \code{\link[=subset]{subset()}} \tab Subset samples according to metadata properties. \cr
-   \code{\link[=keep_samples]{keep_samples()}} \tab Keep or drop samples by conditions given as data. \cr
+   \code{\link[=subset_samples]{subset_samples()}} \tab Subset samples by expressions and conditions. \cr
    \code{\link[=slice]{slice()}} \tab Subset to a specific number of samples. \cr
    \code{\link[=mutate]{mutate()}} \tab Create, modify, and delete metadata fields. \cr
    \code{\link[=rarefy]{rarefy()}} \tab Sub-sample OTU counts to an even sampling depth. \cr

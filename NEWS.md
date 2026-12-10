@@ -139,15 +139,17 @@
 
 ## Data handling
 
-* New `keep_samples(biom, keep, drop)`: keeps the samples that meet every
-  condition in `keep` and none in `drop`. Conditions are data, not R 
-  expressions: a list named by metadata field, each the values to match 
+* New `subset_samples(x, subset, ..., keep, drop)`: keeps the samples for 
+  which every expression (`subset`, and each unnamed argument in `...`) is 
+  `TRUE`, as in `subset()`, and that meet every condition in `keep` and 
+  none in `drop`. The conditions in `keep` and `drop` are data, not R 
+  expressions, so scripts and programs can build them from user choices: a
+  list named by metadata field, each the values to match 
   (`list('Body Site' = c("Saliva", "Stool"))`, compared as text) or a 
   numeric range (`list(Age = list(min = 20, max = 40))`, ends included, 
   either optional). A missing value meets no condition, so `drop` is the 
-  inverse of `keep` that keeps samples without a value. Scripts and programs
-  can build the conditions from user choices; `subset()` remains for 
-  expressions written by hand.
+  inverse of `keep` that keeps samples without a value. A named argument 
+  in `...` (such as `Age = 5`) is an error.
 * `rarefy()` sub-samples with `mieco::rarefy()` instead of 
   `ecodive::rarefy()`. The counts are the same for the same `depth` and 
   `seed`. Its `depth` defaults to `"auto"`, as in mieco; `NULL` still means 
@@ -161,7 +163,7 @@
   counts (a subset of samples or OTUs, as in mieco, or assigning to 
   `biom$counts`) removes it.
 * When samples leave an rbiom object (`rarefy()`, `subset()`, 
-  `keep_samples()`, `[`, `slice()`, `na.omit()`, or an assignment to 
+  `subset_samples()`, `[`, `slice()`, `na.omit()`, or an assignment to 
   `$counts` or `$metadata`), they leave the counts and the metadata alike 
   and factor fields lose the levels that no sample has any more, as before; 
   this is now documented and tested for each of them. An rbiom object 

@@ -93,7 +93,7 @@ rarefied, and mieco's later steps (such as \code{mieco::count_rollup()})
 continue it. Edits that leave the counts as they are (such as
 \code{\link[=mutate]{mutate()}}) keep it. Any other change to the counts removes it,
 including a subset of the samples or OTUs, as mieco keeps no record on
-a subset of a table: so select samples with \code{\link[=keep_samples]{keep_samples()}} before
+a subset of a table: so select samples with \code{\link[=subset_samples]{subset_samples()}} before
 rarefying.
 }
 
@@ -130,10 +130,10 @@ Other transformations:
 \code{\link[=biom_inflate]{biom_inflate()}},
 \code{\link[=biom_relativize]{biom_relativize()}},
 \code{\link[=biom_rescale]{biom_rescale()}},
-\code{\link[=keep_samples]{keep_samples()}},
 \code{\link{modify_metadata}},
 \code{\link{slice_metadata}},
 \code{\link{subset}},
+\code{\link[=subset_samples]{subset_samples()}},
 \code{\link{with}}
 }
 \concept{transformations}

@@ -98,7 +98,7 @@
 #' | \code{<rbiom>$clone()}           | Safely duplicate an rbiom object.                |
 #' | \code{\link[=subset]{<rbiom>[}}  | Subset to a specific set of sample names.        |
 #' | [subset()]                       | Subset samples according to metadata properties. |
-#' | [keep_samples()]                 | Keep or drop samples by conditions given as data. |
+#' | [subset_samples()]               | Subset samples by expressions and conditions.    |
 #' | [slice()]                        | Subset to a specific number of samples.          |
 #' | [mutate()]                       | Create, modify, and delete metadata fields.      |
 #' | [rarefy()]                       | Sub-sample OTU counts to an even sampling depth. |

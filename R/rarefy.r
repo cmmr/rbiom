@@ -65,7 +65,7 @@
 #' continue it. Edits that leave the counts as they are (such as
 #' [mutate()]) keep it. Any other change to the counts removes it,
 #' including a subset of the samples or OTUs, as mieco keeps no record on
-#' a subset of a table: so select samples with [keep_samples()] before
+#' a subset of a table: so select samples with [subset_samples()] before
 #' rarefying.
 #'
 #' @section Masking:
@@ -164,14 +164,15 @@ rarefy <- function(
 # Rarefy a dgCMatrix with samples in columns, using mieco. Samples with
 # fewer than `depth` observations are left out.
 #
-# The result keeps mieco's record of the step (attribute `.mieco`, see
-# mieco_record.r), continuing any record `counts` has, as though the
-# counts had been given to mieco::rarefy() with the samples in rows: the
-# step doesn't list `margin`, and `depth` and `seed` are recorded as
-# numbers, as written in a call. `depth = "auto"` lets mieco choose the
-# depth (the same as suggest_rarefy_depth()) and record it as it does;
-# its message saying so is muffled, as rbiom records the depth in
-# `biom$code`.
+# mieco is given the matrix, not the rbiom object, with `margin = 2`: a
+# matrix keeps its orientation, whereas mieco returns a table with the
+# samples in rows when given an rbiom object. The result keeps mieco's
+# record of the step (attribute `.mieco`, see mieco_record.r) unchanged,
+# continuing any record `counts` has. `depth` and `seed` are given as
+# numbers, as written in a call, so they are recorded so. `depth = "auto"`
+# lets mieco choose the depth (the same as suggest_rarefy_depth()) and
+# record it as it does; its message saying so is muffled, as rbiom records
+# the depth in `biom$code`.
 #________________________________________________________
 rarefy_counts <- function (counts, depth, seed, cpus) {
 
@@ -184,19 +185,8 @@ rarefy_counts <- function (counts, depth, seed, cpus) {
     warn   = FALSE,
     cpus   = cpus ))
 
-  record <- mieco_record_ok(attr(res, '.mieco', exact = TRUE))
-  if (!is.null(record)) {
-    n <- length(record$history)
-    record$history[[n]]$args$margin <- NULL
-    if (length(record$history[[n]]$args) == 0) record$history[[n]]$args <- NULL
-
-    # mieco records an automatic depth after the step's other fields.
-    step <- record$history[[n]]
-    if (!is.numeric(depth) && !is.null(step$args))
-      record$history[[n]] <- step[c(setdiff(names(step), 'args'), 'args')]
-  }
-
-  attr(res, '.mieco') <- record
+  stopifnot(identical(rownames(res), rownames(counts)))
+  attr(res, '.mieco') <- mieco_record_ok(attr(res, '.mieco', exact = TRUE))
   return (res)
 }
 

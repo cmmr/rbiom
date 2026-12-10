@@ -45,10 +45,10 @@ Other transformations:
 \code{\link[=biom_inflate]{biom_inflate()}},
 \code{\link[=biom_relativize]{biom_relativize()}},
 \code{\link[=biom_rescale]{biom_rescale()}},
-\code{\link[=keep_samples]{keep_samples()}},
 \code{\link{modify_metadata}},
 \code{\link[=rarefy]{rarefy()}},
 \code{\link{slice_metadata}},
-\code{\link{subset}}
+\code{\link{subset}},
+\code{\link[=subset_samples]{subset_samples()}}
 }
 \concept{transformations}

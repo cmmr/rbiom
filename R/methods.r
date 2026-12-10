@@ -632,11 +632,11 @@ methods_table_sentence <- function (s) {
 
 
 #________________________________________________________
-# keep_samples(): "Samples were kept whose Body Site was 'Saliva' or
-# 'Stool' and whose Age was between 20 and 40; samples whose Sex was
-# 'Male' were excluded."
+# subset_samples(): "Samples were restricted to those satisfying BMI < 30;
+# samples were kept whose Body Site was 'Saliva' or 'Stool' and whose Age
+# was between 20 and 40; samples whose Sex was 'Male' were excluded."
 #________________________________________________________
-methods_keep_samples <- function (h) {
+methods_subset_samples <- function (h) {
 
   # The conditions, as recorded: a call of list(), c(), and constants.
   conds <- function (name) {
@@ -666,15 +666,24 @@ methods_keep_samples <- function (h) {
   if (identical(keep, NA) || identical(drop, NA))
     return ("Samples were selected by their metadata.")
 
+  # The expressions: `subset` and the unnamed arguments.
+  nms   <- names(h$args) %||% rep("", length(h$args))
+  exprs <- c(h$args['subset'], h$args[!nzchar(nms)])
+  exprs <- exprs[!vapply(exprs, is.null, logical(1))]
+  ew    <- vapply(exprs, function (e) methods_expr(e), '')
+  if (length(ew) > 0 && (any(nchar(ew) > 150) || any(grepl("<[A-Za-z]", ew))))   # <placeholders> of values not recorded
+    return ("Samples were selected by their metadata.")
+
   kw <- words(keep)
   dw <- words(drop)
 
   out <- c(
-    if (length(kw) > 0) sprintf("Samples were kept %s", methods_join(kw)),
-    if (length(dw) > 0) sprintf("%s %s were excluded", if (length(kw) > 0) "samples" else "Samples", methods_join(dw, "or")) )
+    if (length(ew) > 0) sprintf("samples were restricted to those satisfying %s", methods_join(ew)),
+    if (length(kw) > 0) sprintf("samples were kept %s", methods_join(kw)),
+    if (length(dw) > 0) sprintf("samples %s were excluded", methods_join(dw, "or")) )
 
   if (length(out) == 0) return (NULL)
-  paste0(paste(out, collapse = "; "), ".")
+  methods_cap(paste0(paste(out, collapse = "; "), "."))
 }
 
 
@@ -740,7 +749,7 @@ methods_prep_step <- function (h, ctx) {
 
     `[` = "A subset of samples and/or OTUs was selected.",
 
-    keep_samples = methods_keep_samples(h),
+    subset_samples = methods_subset_samples(h),
 
     na.omit = {
       fields <- A('fields')
