@@ -210,6 +210,18 @@
   either optional). A missing value meets no condition, so `drop` is the
   inverse of `keep` that keeps samples without a value. A named argument
   in `...` (such as `Age = 5`) is an error.
+- New [`select()`](https://dplyr.tidyverse.org/reference/select.html)
+  method for rbiom objects: keeps only the chosen metadata fields, in
+  the order chosen, as
+  [`dplyr::select()`](https://dplyr.tidyverse.org/reference/select.html)
+  chooses columns (names, `-` and `!`,
+  [`all_of()`](https://tidyselect.r-lib.org/reference/all_of.html) and
+  other helpers, `new = old` renaming). The `.sample` field is always
+  kept, first. (rbiom 1.x and 2.x had a
+  [`select()`](https://dplyr.tidyverse.org/reference/select.html) that
+  chose samples; it was deprecated in 2.0.0 for
+  [`slice()`](https://dplyr.tidyverse.org/reference/slice.html) and
+  removed in 3.0.0.)
 - [`rarefy()`](https://cmmr.github.io/rbiom/reference/rarefy.md)
   sub-samples with
   [`mieco::rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.html)
@@ -592,6 +604,8 @@
   whichever package is attached last masks the other’s, so scripts that
   attach both should call
   [`rbiom::rarefy()`](https://cmmr.github.io/rbiom/reference/rarefy.md).
+- Imports tidyselect (already installed with dplyr), for
+  [`select()`](https://dplyr.tidyverse.org/reference/select.html).
 
 ## rbiom 3.1.1
 

@@ -58,6 +58,7 @@ using familiar dplyr-like verbs.
   : Evaluate expressions on metadata.
 - [`mutate(`*`<rbiom>`*`)`](https://cmmr.github.io/rbiom/reference/modify_metadata.md)
   [`rename(`*`<rbiom>`*`)`](https://cmmr.github.io/rbiom/reference/modify_metadata.md)
+  [`select(`*`<rbiom>`*`)`](https://cmmr.github.io/rbiom/reference/modify_metadata.md)
   : Create, modify, and delete metadata fields.
 - [`glimpse(`*`<rbiom>`*`)`](https://cmmr.github.io/rbiom/reference/glimpse.rbiom.md)
   : Get a glimpse of your metadata.
