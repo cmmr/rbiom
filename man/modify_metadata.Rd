@@ -4,16 +4,20 @@
 \alias{modify_metadata}
 \alias{mutate.rbiom}
 \alias{rename.rbiom}
+\alias{select.rbiom}
 \title{Create, modify, and delete metadata fields.}
 \usage{
 \method{mutate}{rbiom}(.data, ..., clone = TRUE)
 
 \method{rename}{rbiom}(.data, ..., clone = TRUE)
+
+\method{select}{rbiom}(.data, ..., clone = TRUE)
 }
 \arguments{
 \item{.data}{An \link[=rbiom_objects]{rbiom object}, such as from \code{\link[=as_rbiom]{as_rbiom()}}.}
 
-\item{...}{Passed on to \code{\link[dplyr:mutate]{dplyr::mutate()}} or \code{\link[dplyr:rename]{dplyr::rename()}}.}
+\item{...}{Passed on to \code{\link[dplyr:mutate]{dplyr::mutate()}}, \code{\link[dplyr:rename]{dplyr::rename()}}, or
+\code{\link[dplyr:select]{dplyr::select()}}.}
 
 \item{clone}{Create a copy of \code{biom} before modifying. If \code{FALSE}, \code{biom}
 is modified in place as a side-effect. See \link[=speed]{speed ups} for
@@ -26,6 +30,16 @@ An \link[=rbiom_objects]{rbiom object}.
 mutate() creates new fields in \verb{$metadata} that are functions of existing
 metadata fields. It can also modify (if the name is the same as an existing
 field) and delete fields (by setting their value to NULL).
+}
+\details{
+select() keeps only the fields chosen, in the order chosen, as
+\code{\link[dplyr:select]{dplyr::select()}} chooses columns: by name (backticks for names with
+spaces), excluded with \code{-} or \code{!}, with helpers such as
+\code{\link[dplyr:starts_with]{dplyr::starts_with()}}, \code{\link[dplyr:all_of]{dplyr::all_of()}} (field names in a character
+vector), or \code{\link[dplyr:where]{dplyr::where()}}, and renamed with \code{new = old}. The
+\code{.sample} field is always kept, first, whether chosen or not; it can't be
+renamed. The counts, taxonomy, tree, and sequences are unchanged, and so
+is the record of the counts that mieco reads (see \code{\link[=rarefy]{rarefy()}}).
 }
 \examples{
     library(rbiom)
@@ -40,6 +54,18 @@ field) and delete fields (by setting their value to NULL).
     # Rename a metadata field
     biom <- rename(biom, 'Age (years)' = "Age")
     biom$metadata
+
+    # Keep only some fields, or drop some
+    biom <- select(hmp50, `Body Site`, Age)
+    biom$metadata
+
+    biom <- select(hmp50, -c(BMI, Sex))
+    biom$metadata
+
+    # Field names in a character vector
+    fields <- c("Body Site", "Age")
+    biom   <- select(hmp50, dplyr::all_of(fields))
+    biom$code
 
 }
 \seealso{

@@ -150,6 +150,12 @@
   either optional). A missing value meets no condition, so `drop` is the 
   inverse of `keep` that keeps samples without a value. A named argument 
   in `...` (such as `Age = 5`) is an error.
+* New `select()` method for rbiom objects: keeps only the chosen metadata 
+  fields, in the order chosen, as `dplyr::select()` chooses columns (names,
+  `-` and `!`, `all_of()` and other helpers, `new = old` renaming). The 
+  `.sample` field is always kept, first. (rbiom 1.x and 2.x had a `select()`
+  that chose samples; it was deprecated in 2.0.0 for `slice()` and removed 
+  in 3.0.0.)
 * `rarefy()` sub-samples with `mieco::rarefy()` instead of 
   `ecodive::rarefy()`. The counts are the same for the same `depth` and 
   `seed`. Its `depth` defaults to `"auto"`, as in mieco; `NULL` still means 
@@ -418,6 +424,7 @@
 * Imports mieco, for rarefying (`Remotes: cmmr/mieco` until it is on CRAN).
   mieco also exports `rarefy()`: whichever package is attached last masks 
   the other's, so scripts that attach both should call `rbiom::rarefy()`.
+* Imports tidyselect (already installed with dplyr), for `select()`.
 
 
 # rbiom 3.1.1

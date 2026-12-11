@@ -225,6 +225,15 @@ biom_transform <- function (biom, expr, call, reproducible = TRUE, note = NULL, 
 #' metadata fields. It can also modify (if the name is the same as an existing
 #' field) and delete fields (by setting their value to NULL).
 #'
+#' select() keeps only the fields chosen, in the order chosen, as
+#' [dplyr::select()] chooses columns: by name (backticks for names with
+#' spaces), excluded with `-` or `!`, with helpers such as
+#' [dplyr::starts_with()], [dplyr::all_of()] (field names in a character
+#' vector), or [dplyr::where()], and renamed with `new = old`. The
+#' `.sample` field is always kept, first, whether chosen or not; it can't be
+#' renamed. The counts, taxonomy, tree, and sequences are unchanged, and so
+#' is the record of the counts that mieco reads (see [rarefy()]).
+#'
 #' @inherit documentation_biom.rbiom
 #' @inherit documentation_return.biom return
 #' @inherit documentation_default
@@ -232,7 +241,8 @@ biom_transform <- function (biom, expr, call, reproducible = TRUE, note = NULL, 
 #' @name modify_metadata
 #' @family transformations
 #'
-#' @param ...   Passed on to [dplyr::mutate()] or [dplyr::rename()].
+#' @param ...   Passed on to [dplyr::mutate()], [dplyr::rename()], or
+#'        [dplyr::select()].
 #'
 #'
 #' @export
@@ -249,6 +259,18 @@ biom_transform <- function (biom, expr, call, reproducible = TRUE, note = NULL, 
 #'     # Rename a metadata field
 #'     biom <- rename(biom, 'Age (years)' = "Age")
 #'     biom$metadata
+#'
+#'     # Keep only some fields, or drop some
+#'     biom <- select(hmp50, `Body Site`, Age)
+#'     biom$metadata
+#'
+#'     biom <- select(hmp50, -c(BMI, Sex))
+#'     biom$metadata
+#'
+#'     # Field names in a character vector
+#'     fields <- c("Body Site", "Age")
+#'     biom   <- select(hmp50, dplyr::all_of(fields))
+#'     biom$code
 #'
 mutate.rbiom <- function (.data, ..., clone = TRUE) {
 
@@ -280,6 +302,49 @@ rename.rbiom <- function (.data, ..., clone = TRUE) {
     biom         = biom,
     expr         = biom$metadata <- eval.parent(dplyr::rename(.data = biom$metadata, ...)),
     call         = as.call(c(quote(rename), quote(biom), pc$exprs)),
+    reproducible = pc$reproducible,
+    clone        = clone )
+}
+
+
+#' @rdname modify_metadata
+#' @export
+select.rbiom <- function (.data, ..., clone = TRUE) {
+
+  biom <- if (isTRUE(clone)) .data$clone() else .data
+  env  <- parent.frame()
+  md   <- biom$metadata
+
+  pc <- prov_inline_dots(rlang::enexprs(...), env, exclude = biom$fields)
+
+
+  #________________________________________________________
+  # The fields chosen, as dplyr::select() chooses them: positions in
+  # `md`, named by their (new) names.
+  #________________________________________________________
+  pos <- tidyselect::eval_select(
+    expr      = rlang::expr(c(!!!rlang::enquos(...))),
+    data      = md,
+    error_call = rlang::current_call() )
+
+
+  #________________________________________________________
+  # `.sample` is always kept, first, under its own name.
+  #________________________________________________________
+  i <- which(pos == 1L)
+  if (length(i) > 0 && !identical(names(pos)[i], rep(".sample", length(i))))
+    cli_abort(c(
+      'x' = "`.sample` can't be renamed.",
+      'i' = "Set sample names with `biom$samples <- ...`." ))
+
+  pos <- pos[pos != 1L]
+  df  <- md[c(1L, unname(pos))]
+  names(df) <- c(".sample", names(pos))
+
+  biom_transform(
+    biom         = biom,
+    expr         = biom$metadata <- df,
+    call         = as.call(c(quote(select), quote(biom), pc$exprs)),
     reproducible = pc$reproducible,
     clone        = clone )
 }

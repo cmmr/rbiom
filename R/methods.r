@@ -771,6 +771,7 @@ methods_prep_step <- function (h, ctx) {
     # Edits to the metadata don't change the analysis.
     mutate = ,
     rename = ,
+    select = ,
     within = NULL,
 
     .assign = switch(

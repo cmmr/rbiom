@@ -50,6 +50,7 @@ Imports:
     rlang,
     scales,
     tibble,
+    tidyselect,
     tools,
     vegan
 Suggests:
