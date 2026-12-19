@@ -243,6 +243,11 @@
   from both sides). Sample or OTU names that differ only by case, 
   whitespace, or punctuation are pointed out.
 * Text files in Latin-1 encoding are read instead of failing.
+* A metadata or taxonomy column with no name, such as a spreadsheet saves 
+  when a column has values but a blank header cell, is named `"Unnamed"` 
+  with a warning. It was kept with the name `""`, which could not be 
+  selected, typed, or used. An unnamed column with no values is dropped, 
+  wherever it is in the table.
 
 ## Shared and dominant taxa
 

@@ -227,6 +227,65 @@ test_that("metadata import names the file and explains mismatches", {
 })
 
 
+test_that("a column with no name is named, or dropped when it has no values", {
+
+  sids <- c("S1", "S2", "S3")
+  f    <- tempfile(pattern = "mdfile", fileext = ".csv")
+  on.exit(unlink(f), add = TRUE)
+
+  # A value in a column whose header cell was left blank, as a spreadsheet
+  # saves it: the header ends with a comma.
+  writeLines(c("Sample,Type,", "S1,d,", "S2,f,contam", "S3,d,blank"), f)
+  expect_warning(x <- import_metadata(f, sids), "Giving the unnamed metadata column in .*mdfile.* the name \"Unnamed\"")
+  expect_identical(names(x), c(".sample", "Type", "Unnamed"))
+  expect_s3_class(x$Unnamed, "factor")
+  expect_identical(as.character(x$Unnamed), c(NA, "contam", "blank"))
+
+  # The rbiom object keeps it, so it can be written and read back.
+  biom <- hmp50[1:5]
+  writeLines(c("Sample,Type,", paste0(biom$samples, ",d,", c("", "contam", "", "", "blank"))), f)
+  expect_warning(biom$metadata <- f, "the name \"Unnamed\"")
+  expect_identical(biom$fields, c(".sample", "Type", "Unnamed"))
+  expect_identical(levels(biom$metadata$Unnamed), c("blank", "contam"))
+  h5 <- tempfile(fileext = ".h5")
+  on.exit(unlink(h5), add = TRUE)
+  write_biom(biom, h5, format = "hdf5")
+  expect_identical(read_biom(h5)$fields, c(".sample", "Type", "Unnamed"))
+
+  # One with no values goes, wherever it is. A header of spaces is no name.
+  writeLines(c("Sample, ,Type", "S1,,d", "S2,,f", "S3,,d"), f)
+  x <- expect_silent(import_metadata(f, sids))
+  expect_identical(names(x), c(".sample", "Type"))
+
+  # From a data frame: a column keeps its type, and the new name does not
+  # take one that is in use.
+  df <- data.frame(Sample = sids, Unnamed = 1:3, z = c(4, 5, 6))
+  names(df)[[3]] <- ""
+  expect_warning(x <- import_metadata(df, sids), "the name \"Unnamed.1\"", fixed = TRUE)
+  expect_identical(names(x), c(".sample", "Unnamed", "Unnamed.1"))
+  expect_identical(x$Unnamed.1, c(4, 5, 6))
+
+  # Two of them.
+  df <- data.frame(Sample = sids, a = c("p", "q", "r"), b = c(TRUE, FALSE, NA))
+  names(df)[2:3] <- " "
+  expect_warning(x <- import_metadata(df, sids), "columns the names \"Unnamed\" and \"Unnamed.1\"", fixed = TRUE)
+  expect_identical(names(x), c(".sample", "Unnamed", "Unnamed.1"))
+
+  # An unnamed first column is still the sample names.
+  writeLines(c(",Type", "S1,d", "S2,f", "S3,d"), f)
+  x <- expect_silent(import_metadata(f, sids))
+  expect_identical(names(x), c(".sample", "Type"))
+  expect_identical(x$.sample, sids)
+
+  # Taxonomy ranks alike.
+  otus <- c("otu1", "otu2")
+  tx   <- data.frame(.otu = otus, Genus = c("a", "b"), z = c("p", "q"), e = NA)
+  names(tx)[3:4] <- ""
+  expect_warning(y <- import_taxonomy(tx, otus), "Giving the unnamed taxonomy column the name \"Unnamed\"", fixed = TRUE)
+  expect_identical(names(y), c(".otu", "Genus", "Unnamed"))
+})
+
+
 test_that("taxonomy from mothur and comma-separated lineages", {
 
   otus <- paste0("otu", 1:4)

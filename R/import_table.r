@@ -641,6 +641,52 @@ find_id_column <- function (tbl, ids, dot, aliases, what) {
 
 
 
+#' Deal with columns that have no name, other than the identifier column.
+#'
+#' A spreadsheet saved with a value in a column whose header cell was left
+#' blank gives such a column. A column named `""` can't be selected by name,
+#' so it can't be typed, plotted, or tested. One with no values is dropped,
+#' as a trailing delimiter's is (`read_delim_text()`); one with values is
+#' named `"Unnamed"` (`"Unnamed.1"`, ... for more), with a warning.
+#'
+#' @noRd
+#' @keywords internal
+#'
+#' @param tbl     A tibble whose first column holds the identifiers.
+#' @param what    `"metadata"` or `"taxonomy"`, for the warning.
+#' @param in_src  `""`, or `" in <file>"` formatted by cli.
+#'
+#' @return The tibble, with every column named.
+#'
+name_unnamed_cols <- function (tbl, what, in_src = "") {
+
+  nms     <- colnames(tbl)
+  unnamed <- which(is.na(nms) | !nzchar(nms))
+  unnamed <- unnamed[unnamed > 1]
+  if (length(unnamed) == 0) return (tbl)
+
+  blank <- vapply(unnamed, FUN.VALUE = TRUE, function (i) {
+    x <- as.character(tbl[[i]])
+    all(is.na(x) | !nzchar(trimws(x)))
+  })
+
+  if (any(!blank)) {
+    named <- unnamed[!blank]
+    nms[named] <- tail(make.unique(c(nms[-unnamed], rep("Unnamed", length(named))), sep = "."), length(named))
+    colnames(tbl) <- nms
+    new <- nms[named]
+    s   <- if (length(new) > 1) "s" else ""
+    cli_warn(c('i' = paste0(
+      "Giving the unnamed ", what, " column", s, "{in_src} the name", s, " {.val {new}}." )))
+  }
+
+  if (any(blank)) tbl <- tbl[, -unnamed[blank], drop = FALSE]
+
+  return (tbl)
+}
+
+
+
 #' Names of character/factor columns where most values look like numbers
 #' written with a decimal comma (`"1,5"`), and the rest are numbers.
 #'
@@ -734,6 +780,12 @@ import_metadata <- function (value, sids) {
   #________________________________________________________
   if (length(i <- grep("^\\.", colnames(value)[-1], value = TRUE)) != 0)
     cli_abort(c(x = "Metadata field{?s} can't start with a '.': {.val {i}}."))
+
+
+  #________________________________________________________
+  # Every field has a name.
+  #________________________________________________________
+  value <- name_unnamed_cols(value, "metadata", in_src)
 
 
   #________________________________________________________
@@ -972,6 +1024,12 @@ import_taxonomy <- function (value, otus) {
     value <- dplyr::bind_cols(value[,'.otu'], ssv)
     remove('ssv')
   }
+
+
+  #________________________________________________________
+  # Every rank has a name.
+  #________________________________________________________
+  value <- name_unnamed_cols(value, "taxonomy")
 
 
   #________________________________________________________
