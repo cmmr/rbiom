@@ -242,6 +242,15 @@
   files, and trees whose tips don't match the OTUs (with counts and examples 
   from both sides). Sample or OTU names that differ only by case, 
   whitespace, or punctuation are pointed out.
+* `read_biom()` and `as_rbiom()` refuse an HDF5 file that takes any of its 
+  data from other files (external links, external storage, or virtual 
+  datasets). HDF5 opens whatever files such a file names, so one from 
+  someone else could put the contents of any file you can read into the 
+  result, which matters most where other people's files are read, as in a 
+  web application. The error has class `rbiom_external_error` and lists what
+  is where. Reading HDF5 files now needs h5lite 2.2.0.2 or later, since 
+  earlier versions follow the references without telling; with an earlier 
+  one, `read_biom()` says how to update instead of reading the file.
 * Text from a file is never run as R code by the messages that quote it. In
   these, R code in braces was run: the name of a metadata or taxonomy field,
   in the warning of `biom_merge()` that its type differs between datasets; 
@@ -437,6 +446,7 @@
   mieco also exports `rarefy()`: whichever package is attached last masks 
   the other's, so scripts that attach both should call `rbiom::rarefy()`.
 * Imports tidyselect (already installed with dplyr), for `select()`.
+* Suggests h5lite (>= 2.2.0.2) (`Remotes: cmmr/h5lite` until it is on CRAN).
 
 
 # rbiom 3.1.1

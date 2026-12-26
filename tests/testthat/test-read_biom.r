@@ -38,7 +38,7 @@ test_that("read_biom", {
   expect_null(parse_json_sequences(list(rows = list(list(metadata=list())))))
 
 
-  skip_if_not_installed('h5lite')
+  skip_old_h5lite()
 
   # https://github.com/biocore/biom-format/blob/master/examples/rich_sparse_otu_table_hdf5.biom
   x <- expect_silent(read_biom(test_path('inputs/biom.hdf5')))
@@ -118,7 +118,7 @@ test_that("round trips preserve hostile names and column types", {
   unlink(f)
 
   # HDF5
-  skip_if_not_installed('h5lite')
+  skip_old_h5lite()
   f <- tempfile(fileext = ".biom")
   expect_silent(write_biom(hostile5, f, 'hdf5'))
   x <- expect_silent(read_biom(f))
@@ -212,7 +212,7 @@ test_that("QIIME 2 artifacts (.qza) are unpacked", {
   try(read_biom(test_path('inputs/alpha.qza')), silent = TRUE)
   expect_identical(list.files(tempdir(), pattern = "^qza"), before)
 
-  skip_if_not_installed('h5lite')
+  skip_old_h5lite()
 
   expect_error(read_tree(test_path('inputs/table.qza')), "FeatureTable[Frequency]", fixed = TRUE)
 
@@ -299,7 +299,7 @@ test_that("counts tables: decimal commas, mothur shared, binary, and Excel", {
 
 test_that("HDF5 round trip keeps factor level order", {
 
-  skip_if_not_installed('h5lite')
+  skip_old_h5lite()
 
   biom <- hmp50$clone()
   md   <- biom$metadata

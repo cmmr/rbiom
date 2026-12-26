@@ -632,21 +632,39 @@ relevel <- function (tbl) {
 
 
 
-require_package <- function (pkg, reason = 'for this command') {
+require_package <- function (pkg, reason = 'for this command', version = NULL) {
   
   if (!nzchar(system.file(package = pkg)))
     package_missing(pkg = pkg, reason = reason)
   
+  if (!is.null(version) && package_version(version) > (has <- installed_version(pkg)))
+    package_missing(pkg = pkg, reason = reason, version = version, has = has)
+  
   return (invisible(NULL))
 }
 
-package_missing <- function (pkg,  reason = 'for this command') {
+# The version in use: that of the loaded namespace, if there is one, as a
+# newer one installed since then takes effect only after R restarts.
+installed_version <- function (pkg) {
+  if (isNamespaceLoaded(pkg)) package_version(getNamespaceVersion(pkg)[[1]])
+  else                        utils::packageVersion(pkg)
+}
+
+# Where to install a package from, when that isn't CRAN.
+#   h5lite: until 2.2.0.2 is on CRAN. Remove along with DESCRIPTION's Remotes.
+PACKAGE_SOURCES <- c('h5lite' = "cmmr/h5lite")
+
+package_missing <- function (pkg, reason = 'for this command', version = NULL, has = NULL) {
+  
+  src <- if (hasName(PACKAGE_SOURCES, pkg)) PACKAGE_SOURCES[[pkg]] else pkg
   
   cli_abort(c(
     'x' = "The {.pkg {pkg}} R package is required {reason}.",
+    'x' = if (!is.null(version)) "Version {version} or later is needed, but version {has} is {if (isNamespaceLoaded(pkg)) 'loaded' else 'installed'}.",
     'i' = "To install {.pkg {pkg}}, run:",
     '>' = if (!nzchar(system.file(package = 'pak'))) " {.run install.packages('pak')}",
-    '>' = " {.run pak::pkg_install('{pkg}')}" ))
+    '>' = " {.run pak::pkg_install('{src}')}",
+    'i' = if (!is.null(version) && isNamespaceLoaded(pkg)) "Then restart R." ))
 }
 
 

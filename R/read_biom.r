@@ -12,7 +12,8 @@
 #'        Compressed (gzip or bzip2) BIOM files are also supported, as are
 #'        QIIME 2 feature table artifacts (`.qza`) and mothur `.shared`
 #'        files. NOTE: to read HDF5 formatted BIOM files (including `.qza`
-#'        feature tables), the \code{h5lite} R package must be installed.
+#'        feature tables), the \code{h5lite} R package must be installed,
+#'        version 2.2.0.2 or later (see 'Files that refer to other files').
 #'
 #' @param ...   Properties to set in the new rbiom object, for example,
 #'        `metadata`, `id`, `comment`, or `tree`. These override the
@@ -42,6 +43,21 @@
 #' Categorical metadata is stored as factors, and HDF5 files written by
 #' [write_biom()] restore the order of their levels. Otherwise, levels are
 #' in alphabetical order.
+#'
+#' @section Files that refer to other files:
+#'
+#' An HDF5 file can name other files, anywhere on the computer, as the place of
+#' some of its data (external links, external storage, and virtual datasets).
+#' Reading such a file from someone else could put the contents of your own
+#' files into the result. `read_biom()` and `as_rbiom()` therefore refuse them,
+#' without opening the other files, with an error of class
+#' `rbiom_external_error`. Its `external` field is a data frame of what is
+#' where, as [h5lite::h5_external()] returns. To read such a file, first save it
+#' with all of its data in it. BIOM files are normally written that way.
+#'
+#' Versions of \code{h5lite} before 2.2.0.2 open the other files and can't tell
+#' that they do. With one of those installed, no HDF5 file is read: the error
+#' says how to update. Writing HDF5 files works with any version.
 #'
 #' @seealso `as_rbiom()`
 #'
@@ -106,25 +122,30 @@ read_biom <- function (src, ...) {
     # HDF5 file format  #
     #___________________#
 
-    require_package('h5lite', 'to read HDF5 formatted BIOM files')
+    require_h5lite_reader()
 
     if (!h5lite::h5_exists(fp))
       cli_abort("HDF5 file not recognized by `h5lite`: {.file {src}}")
 
-    h5 <- read_biom_hdf5(fp)
-    on.exit(try(h5$close(), silent = TRUE), add = TRUE)
+    check_hdf5_external(fp, src = fpath$id)
 
-    counts    <- parse_hdf5_counts(h5)
-    info      <- parse_hdf5_info(h5)
-    sequences <- if (!hasName(dots, 'sequences')) parse_hdf5_sequences(h5)
-    taxonomy  <- if (!hasName(dots, 'taxonomy'))  parse_hdf5_taxonomy(h5)
-    metadata  <- if (!hasName(dots, 'metadata'))  parse_hdf5_metadata(h5)
-    phylogeny <- if (!hasName(dots, 'tree'))      parse_hdf5_tree(h5)
+    # h5lite refuses to follow a reference too; say so in the same words.
+    h5 <- NULL
+    on.exit(if (!is.null(h5)) try(h5$close(), silent = TRUE), add = TRUE)
+    tryCatch(
+      h5lite_external_error = function (e) hdf5_external_abort(e$external, src = fpath$id),
+      expr = {
+        h5        <- read_biom_hdf5(fp)
+        counts    <- parse_hdf5_counts(h5)
+        info      <- parse_hdf5_info(h5)
+        sequences <- if (!hasName(dots, 'sequences')) parse_hdf5_sequences(h5)
+        taxonomy  <- if (!hasName(dots, 'taxonomy'))  parse_hdf5_taxonomy(h5)
+        metadata  <- if (!hasName(dots, 'metadata'))  parse_hdf5_metadata(h5)
+        phylogeny <- if (!hasName(dots, 'tree'))      parse_hdf5_tree(h5)
+      })
 
     info$date         <- info[['creation-date']]
     info$generated_by <- info[['generated-by']]
-
-    remove("h5")
 
   } else if (format == "json") {
 
@@ -364,9 +385,68 @@ read_biom_json <- function (fp) {
   return (json)
 }
 
+#________________________________________________________
+# An HDF5 file can name any other file, by its path, as the place of some
+# of its data: an external link, external storage, or a virtual dataset.
+# The HDF5 library opens what is named, so a file from someone else could
+# have rbiom read, and a web application show, any file that R can read.
+#
+# h5lite 2.2.0.2 is the first version that doesn't follow such references,
+# and that can list them. There is no telling with an earlier version, so
+# rbiom reads no HDF5 file with one.
+#
+# rbiom never sets the `h5lite.external` or `h5lite.plugins` options, and
+# refuses these files whatever a user has set them to.
+#________________________________________________________
+require_h5lite_reader <- function () {
+  require_package('h5lite', 'to read HDF5 formatted BIOM files', version = '2.2.0.2')
+}
+
+
+# Refuse a file that takes any of its data from other files, whether or not
+# rbiom would read that part: h5lite would leave an optional part out
+# without a word, and report a required one as missing.
+check_hdf5_external <- function (fp, src = fp) {
+
+  external <- tryCatch(
+    expr  = h5lite::h5_external(fp),
+    error = function (e) cli_abort("Can't read HDF5 file {.file {src}}: {conditionMessage(e)}") )
+
+  if (nrow(external) > 0) hdf5_external_abort(external, src)
+
+  return (invisible(NULL))
+}
+
+
+# `external`: a data frame as h5lite::h5_external() returns. Everything in
+# it is the file's text, so it is only given to cli as values, on one line
+# each and not too long.
+hdf5_external_abort <- function (external, src) {
+
+  show <- function (x) {
+    x <- encodeString(x)
+    ifelse(nchar(x) > 100, paste0(substr(x, 1, 100), "..."), x)
+  }
+
+  n     <- nrow(external)
+  parts <- utils::head(external, 5)
+  where <- ifelse(is.na(parts$file), "a place that isn't named", paste0("'", show(parts$file), "'"))
+  parts <- paste0("'", show(parts$name), "' is in ", where, " (", show(parts$type), ").")
+
+  cli_abort(
+    class    = 'rbiom_external_error',
+    external = external,
+    message  = c(
+      'x' = "{.file {src}} takes some of its data from other files, which rbiom doesn't open.",
+      'i' = "Save it again with all of its data in the one file, and read that.",
+      stats::setNames(sprintf("{parts[[%i]]}", seq_along(parts)), rep('*', length(parts))),
+      '*' = if (n > 5) "... and {n - 5} more." ))
+}
+
+
 read_biom_hdf5 <- function (fp) {
 
-  require_package('h5lite', 'to read HDF5 formatted BIOM files')
+  require_h5lite_reader()
 
   h5 <- h5lite::h5_open(file = fp)
 

@@ -242,16 +242,12 @@ test_that("a column with no name is named, or dropped when it has no values", {
   expect_s3_class(x$Unnamed, "factor")
   expect_identical(as.character(x$Unnamed), c(NA, "contam", "blank"))
 
-  # The rbiom object keeps it, so it can be written and read back.
+  # The rbiom object keeps it (and it can be written and read back; below).
   biom <- hmp50[1:5]
   writeLines(c("Sample,Type,", paste0(biom$samples, ",d,", c("", "contam", "", "", "blank"))), f)
   expect_warning(biom$metadata <- f, "the name \"Unnamed\"")
   expect_identical(biom$fields, c(".sample", "Type", "Unnamed"))
   expect_identical(levels(biom$metadata$Unnamed), c("blank", "contam"))
-  h5 <- tempfile(fileext = ".h5")
-  on.exit(unlink(h5), add = TRUE)
-  write_biom(biom, h5, format = "hdf5")
-  expect_identical(read_biom(h5)$fields, c(".sample", "Type", "Unnamed"))
 
   # One with no values goes, wherever it is. A header of spaces is no name.
   writeLines(c("Sample, ,Type", "S1,,d", "S2,,f", "S3,,d"), f)
@@ -284,6 +280,13 @@ test_that("a column with no name is named, or dropped when it has no values", {
   names(tx)[3:4] <- ""
   expect_warning(y <- import_taxonomy(tx, otus), "Giving the unnamed taxonomy column the name \"Unnamed\"", fixed = TRUE)
   expect_identical(names(y), c(".otu", "Genus", "Unnamed"))
+
+  # An rbiom object with one can be written as HDF5, and read back.
+  skip_old_h5lite()
+  h5 <- tempfile(fileext = ".h5")
+  on.exit(unlink(h5), add = TRUE)
+  write_biom(biom, h5, format = "hdf5")
+  expect_identical(read_biom(h5)$fields, c(".sample", "Type", "Unnamed"))
 })
 
 

@@ -99,3 +99,8 @@ expect_equal_tibble <- function (a, b) {
 write_delim_file <- function (x, file, sep = "\t") {
   write.table(x, file, sep = sep, row.names = FALSE, qmethod = "double", fileEncoding = "UTF-8")
 }
+
+
+# rbiom reads HDF5 files only with an h5lite that doesn't follow references to
+# other files. See require_h5lite_reader().
+skip_old_h5lite <- function () skip_if_not_installed('h5lite', '2.2.0.2')

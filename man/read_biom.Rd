@@ -17,7 +17,8 @@ recognized by their first non-whitespace character being \code{\{}.
 Compressed (gzip or bzip2) BIOM files are also supported, as are
 QIIME 2 feature table artifacts (\code{.qza}) and mothur \code{.shared}
 files. NOTE: to read HDF5 formatted BIOM files (including \code{.qza}
-feature tables), the \code{h5lite} R package must be installed.}
+feature tables), the \code{h5lite} R package must be installed,
+version 2.2.0.2 or later (see 'Files that refer to other files').}
 
 \item{...}{Properties to set in the new rbiom object, for example,
 \code{metadata}, \code{id}, \code{comment}, or \code{tree}. These override the
@@ -53,6 +54,23 @@ Categorical metadata is stored as factors, and HDF5 files written by
 \code{\link[=write_biom]{write_biom()}} restore the order of their levels. Otherwise, levels are
 in alphabetical order.
 }
+\section{Files that refer to other files}{
+
+
+An HDF5 file can name other files, anywhere on the computer, as the place of
+some of its data (external links, external storage, and virtual datasets).
+Reading such a file from someone else could put the contents of your own
+files into the result. \code{read_biom()} and \code{as_rbiom()} therefore refuse them,
+without opening the other files, with an error of class
+\code{rbiom_external_error}. Its \code{external} field is a data frame of what is
+where, as \code{\link[h5lite:h5_external]{h5lite::h5_external()}} returns. To read such a file, first save it
+with all of its data in it. BIOM files are normally written that way.
+
+Versions of \code{h5lite} before 2.2.0.2 open the other files and can't tell
+that they do. With one of those installed, no HDF5 file is read: the error
+says how to update. Writing HDF5 files works with any version.
+}
+
 \examples{
     library(rbiom)
 

@@ -62,7 +62,7 @@ Suggests:
     ggbeeswarm,
     ggdensity,
     ggrepel,
-    h5lite,
+    h5lite (>= 2.2.0.2),
     lme4,
     lmerTest,
     MultiAssayExperiment,
@@ -78,5 +78,6 @@ Suggests:
     TreeSummarizedExperiment,
     uwot
 Remotes:
+    cmmr/h5lite,
     cmmr/mieco
 Config/roxygen2/version: 8.1.1
