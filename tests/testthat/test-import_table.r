@@ -25,16 +25,17 @@ test_that("import_table", {
   jsonlite::write_json(hmp5$metadata, file_json)
   expect_equal_tibble(import_metadata(file_json, sids = hmp5$samples), hmp5$metadata)
 
-  # as literal strings of data instead of file names
-  file_csv  <- readChar(file_csv,  file.size(file_csv))
-  file_tsv  <- readChar(file_tsv,  file.size(file_tsv))
-  file_json <- readChar(file_json, file.size(file_json))
-  expect_equal_tibble(import_metadata(file_csv,  sids = hmp5$samples), hmp5$metadata)
-  expect_equal_tibble(import_taxonomy(file_tsv,  otus = hmp5$otus),    hmp5$taxonomy)
-  expect_equal_tibble(import_metadata(file_json, sids = hmp5$samples), hmp5$metadata)
+  # as literal strings of data instead of file names. Not in the
+  # variables that unlink() is given above: it then deleted this test file.
+  text_csv  <- readChar(file_csv,  file.size(file_csv))
+  text_tsv  <- readChar(file_tsv,  file.size(file_tsv))
+  text_json <- readChar(file_json, file.size(file_json))
+  expect_equal_tibble(import_metadata(text_csv,  sids = hmp5$samples), hmp5$metadata)
+  expect_equal_tibble(import_taxonomy(text_tsv,  otus = hmp5$otus),    hmp5$taxonomy)
+  expect_equal_tibble(import_metadata(text_json, sids = hmp5$samples), hmp5$metadata)
 
   # Duplicated column names.
-  expect_error(import_table(sub("BMI", "Age", file_csv, fixed = TRUE)))
+  expect_error(import_table(sub("BMI", "Age", text_csv, fixed = TRUE)))
 
   # Return tibble with just sample or OTU names.
   expect_equal_tibble(import_metadata(NULL, sids = hmp5$samples), hmp5$metadata[,1])
