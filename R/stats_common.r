@@ -475,9 +475,8 @@ stats_report <- function (stats, warnings, key_cols = NULL) {
       do.call(paste, c(lapply(stats[failed, key_cols, drop = FALSE], as.character), sep = " / "))
   }
 
-  # The messages are shown verbatim: escape braces so that cli doesn't
-  # interpolate (and evaluate) anything in them, e.g. from group names.
-  shown <- gsub("}", "}}", gsub("{", "{{", warnings, fixed = TRUE), fixed = TRUE)
+  # The messages are shown verbatim, e.g. with group names in them.
+  shown <- cli_literal(warnings)
 
   cli_warn(c(
     if (length(failed) > 0) c('!' = "Statistics could not be computed for {length(failed)} of {nrow(stats)} comparison{?s}: {.val {labels}}."),

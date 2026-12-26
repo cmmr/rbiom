@@ -297,7 +297,7 @@ bind_harmonized <- function (tbls, key, what) {
   if (length(conflicts) > 0)
     cli_warn(c(
       '!' = "Converted {length(conflicts)} {what}{?s} to categorical because the type differs between inputs:",
-      setNames(conflicts, rep('*', length(conflicts))) ))
+      setNames(cli_literal(conflicts), rep('*', length(conflicts))) ))
 
   dplyr::bind_rows(tbls)
 }

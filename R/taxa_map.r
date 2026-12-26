@@ -87,7 +87,7 @@ taxa_map <- function (biom, rank = NULL, taxa = Inf, unc = "singly", lineage = F
     #________________________________________________________
     if (unc != "asis" && ncol(tbl) > 1)
       tbl <- tryCatch(
-        error = function (e) cli_abort(c("Error in renaming taxa.", 'x' = conditionMessage(e))),
+        error = function (e) cli_abort(c("Error in renaming taxa.", 'x' = "{conditionMessage(e)}")),
         expr  = local({
 
           mtx  <- as.matrix(tbl)

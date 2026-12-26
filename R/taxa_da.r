@@ -401,10 +401,9 @@ da_run <- function (
 
   if (length(msgs) > 0) {
     msgs <- unique(msgs)
-    msgs <- gsub("}", "}}", gsub("{", "{{", msgs, fixed = TRUE), fixed = TRUE)
     cli_warn(c(
       '!' = "Messages from the differential abundance analysis:",
-      stats::setNames(msgs, rep('*', length(msgs))) ))
+      stats::setNames(cli_literal(msgs), rep('*', length(msgs))) ))
   }
 
 

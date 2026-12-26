@@ -187,7 +187,7 @@ taxa_matrix <- function (
     # Compute abundance matrix for this rank.
     #________________________________________________________
     mtx <- tryCatch(
-      error = function (e) cli_abort(c("Unable to group by taxonomic level {.val {rank}}.", 'x' = conditionMessage(e))),
+      error = function (e) cli_abort(c("Unable to group by taxonomic level {.val {rank}}.", 'x' = "{conditionMessage(e)}")),
       expr  = local({
 
         counts <- if (eq(transform, 'percent')) relativize_counts(biom$counts) else biom$counts

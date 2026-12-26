@@ -117,7 +117,7 @@ sequences, and tree tips.
     
     
     # Markdown syntax for comments is recommended.
-    biom$comment \%>\% cli::cli_text()
+    cli::cli_text("{biom$comment}")
     
     
     # Demonstrate a few accessors.

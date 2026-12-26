@@ -242,6 +242,13 @@
   files, and trees whose tips don't match the OTUs (with counts and examples 
   from both sides). Sample or OTU names that differ only by case, 
   whitespace, or punctuation are pointed out.
+* Text from a file is never run as R code by the messages that quote it. In
+  these, R code in braces was run: the name of a metadata or taxonomy field,
+  in the warning of `biom_merge()` that its type differs between datasets; 
+  the first ten characters of the file's date, when printing the rbiom 
+  object; and the underlying message of an error while renaming or grouping 
+  taxa, converting counts, or writing a file. They are now shown as they 
+  are. Printing also failed when the `id` or `comment` had a brace in it.
 * Text files in Latin-1 encoding are read instead of failing.
 * A metadata or taxonomy column with no name, such as a spreadsheet saves 
   when a column has values but a blank header cell, is named `"Unnamed"` 

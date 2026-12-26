@@ -650,6 +650,18 @@ package_missing <- function (pkg,  reason = 'for this command') {
 }
 
 
+#____________________________________________________________________
+# Text to show as it is in a cli message. cli evaluates whatever is in
+# braces in its templates as R code, so text that isn't rbiom's own (from
+# a file, a name, a condition's message) must not be part of one. Give
+# it as a value ("{x}", which cli doesn't look into), or where it has to
+# be a template (e.g. a vector of bullets), escape it with this.
+#____________________________________________________________________
+cli_literal <- function (x) {
+  gsub("}", "}}", gsub("{", "{{", x, fixed = TRUE), fixed = TRUE)
+}
+
+
 
 
 #________________________________________________________

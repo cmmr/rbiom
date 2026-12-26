@@ -704,7 +704,7 @@ write_wrapper <- function (outfile, callback, overwrite = FALSE) {
   tryCatch(
     error = function (e) cli_abort(c(
       'x' = "Can't write to {.file {outfile}}.",
-      'i' = conditionMessage(e) )),
+      'i' = "{conditionMessage(e)}" )),
     expr  = {
 
       # Binary mode: UTF-8 bytes as-is and LF line endings on every platform.

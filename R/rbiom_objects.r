@@ -123,7 +123,7 @@
 #'     
 #'     
 #'     # Markdown syntax for comments is recommended.
-#'     biom$comment %>% cli::cli_text()
+#'     cli::cli_text("{biom$comment}")
 #'     
 #'     
 #'     # Demonstrate a few accessors.
@@ -453,7 +453,7 @@ rb_print <- function (self, private) {
   
   cli::cli_text("\n")
   title <- ifelse(nzchar(private$.id), private$.id, "An rbiom object")
-  cli::cli_rule(paste0("{.span ", title, "}"), .envir = stop())
+  cli::cli_rule("{.span {title}}")
   
   cli::cli_end(div)
   cli::cli_text("\n")
@@ -466,6 +466,7 @@ rb_print <- function (self, private) {
   
   if (nzchar(private$.comment)) {
     private$.comment %>%    # Make clickable hyperlinks.
+      cli_literal() %>%
       gsub('(\\[.+?\\]\\(.+?\\))', '{.href \\1}', .) %>%
       cli::cli_text(.envir = stop())
     cli::cli_text("\n")
@@ -490,9 +491,8 @@ rb_print <- function (self, private) {
     depth <- paste(depth, 'reads/sample')
   }
 
-  cli::cli_rule(
-    left   = depth,
-    right  = substr(private$.date, 1, 10) )
+  date <- substr(private$.date, 1, 10)
+  cli::cli_rule(left = "{depth}", right = "{date}")
   
   cli::cli_end(div)
   cli::cli_text("\n")
@@ -672,7 +672,7 @@ rb_counts <- function (self, private, value) {
     expr  = as(as(as(value, "CsparseMatrix"), "generalMatrix"), "dMatrix"),
     error = function (e) cli_abort(c(
       'x' = "Can't convert `counts` to a numeric matrix.",
-      'i' = conditionMessage(e) )))
+      'i' = "{conditionMessage(e)}" )))
 
   stopifnot(inherits(mtx, "dgCMatrix"))
 
